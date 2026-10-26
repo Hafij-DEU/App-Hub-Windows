@@ -69,6 +69,15 @@
           "folder": "MeshDrop Browser Extension"
         }
       ]
+    },
+    {
+      "id": "shiftfix",
+      "name": "ShiftFix",
+      "summary": "Releases a stuck Shift key automatically; starts with Windows",
+      "repo": "Hafij-DEU/laptop-keyboard-toggle",
+      "asset_pattern": "(?i)^ShiftFix\\.exe$",
+      "exe": "ShiftFix.exe",
+      "match": "^ShiftFix(\\s|$)"
     }
   ]
 }
