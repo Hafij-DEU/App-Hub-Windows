@@ -317,6 +317,11 @@ def _settings():
         return {}
 
 
+def silent_installs():
+    """Preferences ▸ Silent installs: hide installer windows (off: each shows its progress)."""
+    return bool(_settings().get("silent_installs", False))
+
+
 def github_token():
     """Token for api.github.com: GITHUB_TOKEN/GH_TOKEN, the one saved in Preferences, or the
     GitHub CLI login (gh auth token). Signed-in requests get 5000/hour instead of 60."""
@@ -627,6 +632,18 @@ def check_all(apps, on_done=None):
         list(pool.map(one, apps))
 
 
+def recheck_all(apps):
+    """check_all for a window that stays open: the cards keep what they show while GitHub is
+    asked, and a check that fails keeps the last answer instead of an error."""
+    def one(app):
+        try:
+            app.release, app.error = fetch_release(app), ""
+        except HubError:
+            pass
+    with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool:
+        list(pool.map(one, apps))
+
+
 # --- download -------------------------------------------------------------
 
 def _expected_sha256(rel):
@@ -816,15 +833,18 @@ def sync_browser_extensions(app, log=None, force=False):
 AUTH_CANCELLED = (1223,)
 
 
-def run_command(cmd, on_line=None, cwd=None, on_progress=None):
+def run_command(cmd, on_line=None, cwd=None, on_progress=None, on_start=None):
     """Run cmd (list or command-line string), streaming merged output lines.
     on_progress(percent, text) gets winget-style progress bars ("45.0 MB / 120 MB", "42%"),
-    which are not logged line by line. Returns (returncode, full_output)."""
+    which are not logged line by line; on_start(proc) gets the process (to stop it).
+    Returns (returncode, full_output)."""
     try:
         proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                 stdin=subprocess.DEVNULL, cwd=cwd, **winsys.popen_kwargs())
     except OSError as e:
         return 1, str(e)
+    if on_start:
+        on_start(proc)
     lines = []
     buf = b""
     while True:

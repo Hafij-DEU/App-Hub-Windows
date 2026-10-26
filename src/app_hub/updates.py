@@ -11,7 +11,7 @@ import os
 import time
 from dataclasses import dataclass
 
-from . import core, helper, installer
+from . import core, helper, installer, winget
 
 IGNORED = os.path.join(core.DATA_DIR, "ignored-updates.json")
 
@@ -185,13 +185,17 @@ def run(pending, log, system=False, progress=None, cancel=None, system_rows=(), 
     if steps:
         emit(f"Installing {steps} update(s)" + (" with one administrator prompt" if len(admin) > 1 else ""))
     rc, _ = helper.execute(admin, user, None, emit)
-    if rc in core.AUTH_CANCELLED:
+    if rc in core.AUTH_CANCELLED or rc == helper.STOPPED:
         return rc, "\n".join(lines)
     if rc == 0:
         for app, _ in staged:
             if app.section != "self":
                 core.finish_install(app, emit)
     for app, path in staged:
-        if app.section == "self":
+        if app.section != "self":
+            continue
+        if winget.installs_running():
+            emit("App Hub's own update waits: winget is still installing something (update it from its card later)")
+        else:
             installer.start_self_update(path, emit)
     return (1 if (rc or failed) else 0), "\n".join(lines)

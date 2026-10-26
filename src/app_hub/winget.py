@@ -143,22 +143,28 @@ def _source_args(source):
     return ["--source", source] if source in ("winget", "msstore") else []
 
 
-def install_cmd(package_id, source="winget"):
-    return ["winget", "install", "--id", package_id, "--exact", "--silent", *_source_args(source), *AGREE]
+# winget's default mode runs installers unattended with their own progress window;
+# --silent (Preferences ▸ Silent installs) hides the window too.
+def _mode(quiet):
+    return ["--silent"] if quiet else []
 
 
-def upgrade_cmd(package_id, source=""):
-    return ["winget", "upgrade", "--id", package_id, "--exact", "--silent", "--include-unknown",
+def install_cmd(package_id, source="winget", quiet=False):
+    return ["winget", "install", "--id", package_id, "--exact", *_mode(quiet), *_source_args(source), *AGREE]
+
+
+def upgrade_cmd(package_id, source="", quiet=False):
+    return ["winget", "upgrade", "--id", package_id, "--exact", *_mode(quiet), "--include-unknown",
             *_source_args(source), *AGREE]
 
 
-def uninstall_cmd(package_id, source=""):
-    return ["winget", "uninstall", "--id", package_id, "--exact", "--silent", *_source_args(source),
+def uninstall_cmd(package_id, source="", quiet=False):
+    return ["winget", "uninstall", "--id", package_id, "--exact", *_mode(quiet), *_source_args(source),
             "--accept-source-agreements", "--disable-interactivity"]
 
 
-def upgrade_all_cmd():
-    return ["winget", "upgrade", "--all", "--silent", *AGREE]
+def upgrade_all_cmd(quiet=False):
+    return ["winget", "upgrade", "--all", *_mode(quiet), *AGREE]
 
 
 # winget exit codes worth explaining (as unsigned 32-bit values)
@@ -176,6 +182,46 @@ MESSAGES = {
 
 def explain(rc):
     return MESSAGES.get(rc & 0xFFFFFFFF, "")
+
+
+# --- installs running now ---------------------------------------------------------
+
+DIAG_DIR = os.path.join(winsys.LOCALAPPDATA, "Packages", "Microsoft.DesktopAppInstaller_8wekyb3d8bbwe",
+                        "LocalState", "DiagOutputDir")
+# winget creates "<id>.<version>-<yy-mm-dd-hh-mm-ss>.log" for the installer when it starts it.
+INSTALL_LOG = re.compile(r"^(?P<id>[A-Za-z0-9][A-Za-z0-9._+-]*?)\.(?P<version>\d+(?:\.\d+)*(?:-[A-Za-z0-9.]+)?)"
+                         r"-\d\d-\d\d-\d\d-\d\d-\d\d-\d\d\.log$")
+
+
+def parse_install_log(name):
+    """(package id, version) from the name of winget's installer log, or None."""
+    m = INSTALL_LOG.match(name)
+    return (m.group("id"), m.group("version")) if m else None
+
+
+def installs_running():
+    """Packages winget is installing right now, whoever started it (another program, or an
+    App Hub window that was closed): [(package id, version, started epoch)], newest first."""
+    progs = winsys.programs_named("winget.exe")
+    if not progs:
+        return []
+    since = min(t for _pid, t in progs) - 5
+    found = {}
+    try:
+        names = os.listdir(DIAG_DIR)
+    except OSError:
+        return []
+    for name in names:
+        got = parse_install_log(name)
+        if not got:
+            continue
+        try:
+            created = os.path.getctime(os.path.join(DIAG_DIR, name))
+        except OSError:
+            continue
+        if created >= since and created > found.get(got[0], (None, 0))[1]:
+            found[got[0]] = (got[1], created)
+    return sorted(((pid, ver, t) for pid, (ver, t) in found.items()), key=lambda x: -x[2])
 
 
 # --- download progress ---------------------------------------------------------

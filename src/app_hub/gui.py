@@ -27,6 +27,8 @@ CSS = """
          background: alpha(@accent_color, 0.15); color: @accent_color; }
 .log-view { font-family: Consolas, monospace; font-size: 0.9em; }
 .disk-bar { padding: 6px 12px; }
+.install-bar { padding: 8px 14px; background: alpha(@accent_color, 0.10); }
+.install-bar .install-title { font-weight: 700; }
 .disk-level trough { min-height: 8px; }
 .disk-level.warning progress { background-color: @warning_color; }
 .disk-level.error progress { background-color: @error_color; }
@@ -549,6 +551,12 @@ class HubSection:
     def install(self, apps):
         apps = [a for a in apps if a.installable]
         if not apps:
+            return
+        if any(a.section == "self" for a in apps) and (self.win.busy or self.win.outside):
+            # Updating App Hub closes it, and with it the helper that runs the install.
+            self.win.alert("Wait for the install to finish",
+                           "App Hub closes while it updates itself, which would stop what is installing now. "
+                           "Update App Hub when the install bar is gone.")
             return
         running = [(a.name, a.entry.location) for a in apps if a.entry and a.section != "self"]
         self.win.ensure_closed(running, lambda close: self._install(apps, close))
@@ -2727,6 +2735,70 @@ class CleanerPage:
 
 
 # --------------------------------------------------------------------------
+# What is installing right now
+# --------------------------------------------------------------------------
+
+# Job log lines that say which app a step is about, and how far it is.
+STEP_LINE = re.compile(r"^(?:(Install|Upgrade|Uninstall) (.+) with winget"
+                       r"|Installing (.+?) \((.+)\)|Uninstalling (.+?)(?: \(.*\))?)$")
+PROGRESS_LINE = re.compile(r"^Progress: (.+?) (\d+)% · (.*)$")
+RECHECK_MINUTES = 15         # while the window stays open, ask GitHub again this often
+DETAIL_LINES = {"Starting package install...": "The installer is running",
+                "Successfully verified installer hash": "Download verified",
+                "Starting it again with the installer's own window": "Starting again with the installer's window"}
+
+
+class InstallBar:
+    """Bar under the header while something installs: which app, what happens now, and
+    Stop / Show Installer for jobs App Hub runs (also one a closed window started)."""
+
+    def __init__(self, win):
+        self.win = win
+        self.widget = Gtk.Revealer(transition_type=Gtk.RevealerTransitionType.SLIDE_DOWN)
+        box = Gtk.Box(spacing=12, css_classes=["install-bar"])
+        box.append(Gtk.Spinner(spinning=True, valign=Gtk.Align.CENTER))
+        texts = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, hexpand=True, valign=Gtk.Align.CENTER)
+        self.title = Gtk.Label(xalign=0, ellipsize=Pango.EllipsizeMode.END, css_classes=["install-title"])
+        self.detail = Gtk.Label(xalign=0, ellipsize=Pango.EllipsizeMode.END, css_classes=["dim-label"])
+        texts.append(self.title)
+        texts.append(self.detail)
+        box.append(texts)
+        self.show_btn = Gtk.Button(label="Show Installer", valign=Gtk.Align.CENTER,
+                                   tooltip_text="Run this install again with the installer's own window")
+        self.show_btn.connect("clicked", lambda *_: self.win.control_install("show"))
+        self.stop_btn = Gtk.Button(label="Stop", valign=Gtk.Align.CENTER, css_classes=["destructive-action"],
+                                   tooltip_text="Stop this install and skip the rest of the job")
+        self.stop_btn.connect("clicked", lambda *_: self.confirm_stop())
+        box.append(self.show_btn)
+        box.append(self.stop_btn)
+        self.widget.set_child(box)
+
+    def show(self, title, detail="", controls=False, quiet=False):
+        self.title.set_text(title)
+        self.detail.set_text(detail)
+        self.stop_btn.set_visible(controls)
+        self.show_btn.set_visible(controls and quiet)
+        self.widget.set_reveal_child(True)
+
+    def set_detail(self, text):
+        self.detail.set_text(text)
+
+    def hide(self):
+        self.widget.set_reveal_child(False)
+
+    def confirm_stop(self):
+        dialog = Adw.AlertDialog(
+            heading=f"Stop {self.title.get_text()}?",
+            body="The installer is ended and undoes what it changed; the rest of this job is skipped. "
+                 "An app that was being updated may need to be installed again.")
+        dialog.add_response("cancel", "Keep Going")
+        dialog.add_response("stop", "Stop")
+        dialog.set_response_appearance("stop", Adw.ResponseAppearance.DESTRUCTIVE)
+        dialog.connect("response", lambda _d, r: r == "stop" and self.win.control_install("stop"))
+        dialog.present(self.win)
+
+
+# --------------------------------------------------------------------------
 # Window
 # --------------------------------------------------------------------------
 
@@ -2772,6 +2844,11 @@ class Window(Adw.ApplicationWindow):
         self.everything_banner = Adw.Banner(button_label="Update Everything", revealed=False)
         self.everything_banner.connect("button-clicked", lambda *_: self.confirm_update_everything())
         view.add_top_bar(self.everything_banner)
+        self.install_bar = InstallBar(self)
+        view.add_top_bar(self.install_bar.widget)
+        self.job_quiet = False       # the running job hides installer windows
+        self.followed = None         # a closed window's job this one follows: {job, pos, pending}
+        self.outside = []            # winget installs App Hub did not start: [(id, version, started)]
 
         for name, cb in (("log", self.show_log), ("preferences", self.show_preferences),
                          ("update-everything", self.confirm_update_everything),
@@ -2801,6 +2878,9 @@ class Window(Adw.ApplicationWindow):
         self.apps_page.load()
         self.update_disk()
         GLib.timeout_add_seconds(30, lambda: self.update_disk() or True)
+        GLib.timeout_add_seconds(1, lambda: self.watch_installs() and False)    # right after opening
+        GLib.timeout_add_seconds(3, self.watch_installs)
+        GLib.timeout_add_seconds(RECHECK_MINUTES * 60, self.recheck_releases)
 
     # --- free space ---
 
@@ -2854,6 +2934,8 @@ class Window(Adw.ApplicationWindow):
 
     def log(self, line):
         self.log_buffer.insert(self.log_buffer.get_end_iter(), line + "\n")
+        if self.busy:
+            self.job_line(line)
 
     def show_log(self):
         view = Gtk.TextView(buffer=self.log_buffer, editable=False, cursor_visible=False,
@@ -2900,6 +2982,21 @@ class Window(Adw.ApplicationWindow):
         tok_link.connect("activated", lambda *_: open_uri("https://github.com/settings/personal-access-tokens/new"))
         gh.add(tok_link)
         page.add(gh)
+        inst = Adw.PreferencesGroup(
+            title="Installing",
+            description="Installs and updates never ask questions. While one runs, the bar under the "
+                        "header shows it, with Stop and Show Installer.")
+        silent = Adw.SwitchRow(title="Silent installs",
+                               subtitle="Hide installer windows. Off: each installer shows its own progress window",
+                               active=settings.get("silent_installs", False))
+        inst.add(silent)
+        page.add(inst)
+
+        def on_silent(*_):
+            data = ai.load_settings()
+            data["silent_installs"] = silent.get_active()
+            ai.save_settings(data)
+        silent.connect("notify::active", on_silent)
         look = Adw.PreferencesGroup(title="Appearance")
         theme = Adw.ComboRow(title="Style", subtitle="Light or dark",
                              model=Gtk.StringList.new(["Follow Windows", "Light", "Dark"]))
@@ -3172,6 +3269,7 @@ class Window(Adw.ApplicationWindow):
             self.toast("Wait for the current task to finish")
             return
         self.set_busy(True)
+        self.job_quiet = core.silent_installs()
         self.log(f"== {title}")
 
         def log(line):
@@ -3195,10 +3293,13 @@ class Window(Adw.ApplicationWindow):
 
     def job_done(self, title, rc, out, done, quiet=False):
         self.set_busy(False)
+        self.install_bar.hide()
         if quiet:
             pass
         elif rc == 0:
             self.toast(f"{title}: done")
+        elif rc == helper.STOPPED:
+            self.toast(f"{title}: stopped")
         elif rc in core.AUTH_CANCELLED:
             self.toast("Administrator permission was not given")
         else:
@@ -3206,11 +3307,144 @@ class Window(Adw.ApplicationWindow):
             self.alert(f"{title} failed", tail or f"exit code {rc}")
         if done:
             done(rc)
+        self.refresh_installed()
+
+    def refresh_installed(self):
         inventory.forget_arp()
         self.home.after_job()
         self.library_page.after_job()
         self.apps_page.load(check_updates=False)
         self.update_disk()
+
+    # --- what is installing right now (the install bar) ---
+
+    def job_line(self, line):
+        """A line of the running job's log: name the app on the bar and say how far it is."""
+        m = STEP_LINE.match(line)
+        if m:
+            if m.group(1):              # "Upgrade JASP with winget"
+                verb = {"Install": "Installing", "Upgrade": "Updating", "Uninstall": "Uninstalling"}[m.group(1)]
+                name, how = m.group(2), "With winget"
+            elif m.group(3):            # "Installing Draco (Inno Setup installer)"
+                verb, name, how = "Installing", m.group(3), m.group(4)
+            else:                       # "Uninstalling 7-Zip"
+                verb, name, how = "Uninstalling", m.group(5), ""
+            self.install_bar.show(f"{verb} {name}", how[:1].upper() + how[1:], controls=True,
+                                  quiet=self.job_quiet and verb != "Uninstalling")
+            return
+        m = PROGRESS_LINE.match(line)
+        if m:
+            self.install_bar.set_detail(f"Downloading {m.group(2)}% · {m.group(3)}")
+        elif line in DETAIL_LINES:
+            self.install_bar.set_detail(DETAIL_LINES[line])
+            if line.startswith("Starting it again"):
+                self.job_quiet = False
+                self.install_bar.show_btn.set_visible(False)
+
+    def control_install(self, action):
+        """Stop or Show Installer on the install bar."""
+        if self.followed:
+            try:
+                with open(self.followed["job"]["ctl"], "w", encoding="utf-8") as f:
+                    f.write(action)
+            except OSError as e:
+                self.toast(f"Could not reach the install: {e.strerror or e}")
+                return
+        else:
+            helper.request(action)
+        self.install_bar.set_detail("Stopping…" if action == "stop" else "Starting again with the installer's window…")
+        self.install_bar.show_btn.set_visible(False)
+        if action == "stop":
+            self.install_bar.stop_btn.set_visible(False)
+
+    def watch_installs(self):
+        """Every few seconds: follow a job a closed window started, or show winget installs
+        App Hub did not start, and refresh the app lists when they end."""
+        if self.followed:
+            self.follow_step()
+            return True
+        if self.busy:
+            return True
+        jobs = helper.running_jobs()
+        if jobs:
+            self.follow(jobs[0])
+            return True
+        outside = winget.installs_running()
+        if outside:
+            pkg, version, started = outside[0]
+            more = f" and {len(outside) - 1} more" if len(outside) > 1 else ""
+            when = GLib.DateTime.new_from_unix_local(int(started)).format("%-I:%M %p")
+            self.install_bar.show(f"Installing {self.package_name(pkg)} {version}{more}",
+                                  f"Started {when} by winget outside App Hub · the list refreshes when it finishes")
+        elif self.outside:
+            self.install_bar.hide()
+            names = ", ".join(self.package_name(p) for p, _v, _t in self.outside)
+            self.toast(f"{names}: installer finished")
+            self.refresh_installed()
+        self.outside = outside
+        return True
+
+    def package_name(self, package_id):
+        for app in self.installed.values():
+            if app.winget_id and app.winget_id.lower() == package_id.lower():
+                return app.name
+        return package_id.rsplit(".", 1)[-1]
+
+    def follow(self, job):
+        """Pick up a job that an App Hub window which was closed left running."""
+        self.followed = {"job": job, "pos": 0, "pending": ""}
+        self.job_quiet = bool(job.get("quiet"))
+        self.set_busy(True)
+        self.log("== Following an install that a closed App Hub window started")
+        self.install_bar.show("Finishing an earlier install", "Reading where it is…", controls=True, quiet=self.job_quiet)
+        self.follow_step()
+
+    def follow_step(self):
+        f = self.followed
+        job = f["job"]
+        try:
+            with open(job["log"], encoding="utf-8-sig", errors="replace") as fh:
+                fh.seek(f["pos"])
+                chunk = fh.read()
+                f["pos"] = fh.tell()
+        except OSError:
+            chunk = ""
+        f["pending"] += chunk
+        *lines, f["pending"] = f["pending"].split("\n")
+        for line in lines:
+            if line.strip():
+                self.log(line.rstrip())
+        if winsys.alive(int(job["pid"])):
+            return
+        if f["pending"].strip():
+            self.log(f["pending"].rstrip())
+        for key in ("log", "plan", "ctl"):
+            core._unlink(job.get(key, ""))
+        self.followed = None
+        self.install_bar.hide()
+        self.set_busy(False)
+        self.toast("The earlier install finished (details in the Activity Log)")
+        self.refresh_installed()
+
+    # --- update checks while the window stays open ---
+
+    def recheck_releases(self):
+        """Ask GitHub again every RECHECK_MINUTES (unchanged answers are free with ETags);
+        what fails keeps what is shown. Skipped while a job or the first check runs."""
+        apps = self.hub_apps()
+        if self.busy or not apps or any(a.release is None and not a.error for a in apps):
+            return True
+
+        def work():
+            core.recheck_all(apps)
+            _idle(self.after_recheck)
+        _thread(work)
+        return True
+
+    def after_recheck(self):
+        self.home.sync()
+        self.library_page.sync()
+        self.sync_update_everything()
 
     # --- actions ---
 

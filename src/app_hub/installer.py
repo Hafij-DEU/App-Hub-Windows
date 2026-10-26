@@ -30,6 +30,13 @@ SILENT = {
     "squirrel": lambda p: [p, "--silent"],
     "exe-installer": lambda p: [p],
 }
+# Preferences ▸ Silent installs: no window at all (installers that always show one still do).
+QUIET = {
+    **SILENT,
+    "msi": lambda p: ["msiexec.exe", "/i", p, "/qn", "/norestart"],
+    "inno": lambda p: [p, "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/SP-", "/CLOSEAPPLICATIONS"],
+    "burn": lambda p: [p, "/quiet", "/norestart"],
+}
 OK_CODES = {0, 3010, 1641}          # 3010/1641: done, restart Windows to finish
 UNINSTALL_KEY = r"Software\Microsoft\Windows\CurrentVersion\Uninstall"
 
@@ -103,10 +110,11 @@ def install_step(path, kind, label, app=None):
     return ["install", kind, path, label]
 
 
-def silent_command(kind, path):
+def silent_command(kind, path, quiet=False):
+    """Unattended install command; quiet hides the installer's progress window too."""
     if kind not in SILENT:
         raise core.HubError(f"cannot install {os.path.basename(path)} ({kind or 'unknown file type'})")
-    return SILENT[kind](path)
+    return (QUIET if quiet else SILENT)[kind](path)
 
 
 def start_self_update(path, log=print):

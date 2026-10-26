@@ -370,6 +370,48 @@ def _alive(pid):
         kernel32.CloseHandle(handle)
 
 
+def alive(pid):
+    """Whether process `pid` still runs (also one started as administrator)."""
+    if not IS_WIN:
+        return False
+    kernel32.OpenProcess.restype = wintypes.HANDLE
+    kernel32.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+    return _alive(pid)
+
+
+def programs_named(*names):
+    """[(pid, started as epoch seconds)] of running programs with one of these file names
+    (e.g. "winget.exe"); administrator processes are seen too."""
+    if not IS_WIN:
+        return []
+    wanted = {n.lower() for n in names}
+    pids = (wintypes.DWORD * 8192)()
+    needed = wintypes.DWORD()
+    if not kernel32.K32EnumProcesses(pids, ctypes.sizeof(pids), ctypes.byref(needed)):
+        return []
+    kernel32.OpenProcess.restype = wintypes.HANDLE
+    kernel32.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+    kernel32.QueryFullProcessImageNameW.argtypes = [wintypes.HANDLE, wintypes.DWORD, wintypes.LPWSTR,
+                                                    ctypes.POINTER(wintypes.DWORD)]
+    out = []
+    for pid in pids[:needed.value // ctypes.sizeof(wintypes.DWORD)]:
+        handle = kernel32.OpenProcess(0x1000, False, pid) if pid else None   # QUERY_LIMITED_INFORMATION
+        if not handle:
+            continue
+        try:
+            buf, size = ctypes.create_unicode_buffer(1024), wintypes.DWORD(1024)
+            if not (kernel32.QueryFullProcessImageNameW(handle, 0, buf, ctypes.byref(size))
+                    and os.path.basename(buf.value).lower() in wanted):
+                continue
+            times = [wintypes.FILETIME() for _ in range(4)]
+            if kernel32.GetProcessTimes(handle, *[ctypes.byref(t) for t in times]):
+                ticks = (times[0].dwHighDateTime << 32) | times[0].dwLowDateTime
+                out.append((pid, (ticks - 116444736000000000) / 1e7))
+        finally:
+            kernel32.CloseHandle(handle)
+    return out
+
+
 def close_programs(pids, wait=10.0):
     """Ask the programs' windows to close (like clicking ×), then end what is still running
     after `wait` seconds. Returns the pids that had to be ended by force."""

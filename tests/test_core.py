@@ -6,7 +6,7 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
 
-from app_hub import core, inventory, winget, winsys  # noqa: E402
+from app_hub import core, helper, installer, inventory, winget, winsys  # noqa: E402
 
 
 class Versions(unittest.TestCase):
@@ -92,6 +92,48 @@ class Winget(unittest.TestCase):
         self.assertEqual(winget.do_reading(["1000 1000 Complete"], True), (1000, 1000))
         self.assertIsNone(winget.do_reading(["0 0 Caching"], False))        # size not known yet
         self.assertIsNone(winget.do_reading([], True))
+
+    def test_installer_window_or_silent(self):
+        self.assertNotIn("--silent", winget.upgrade_cmd("Foo.Bar"))         # installer shows its window
+        self.assertIn("--silent", winget.upgrade_cmd("Foo.Bar", quiet=True))
+        self.assertIn("--silent", winget.upgrade_all_cmd(quiet=True))
+        self.assertIn("/qb!", installer.silent_command("msi", r"C:\x.msi"))
+        self.assertIn("/qn", installer.silent_command("msi", r"C:\x.msi", quiet=True))
+        self.assertIn("/VERYSILENT", installer.silent_command("inno", r"C:\x.exe", quiet=True))
+        self.assertEqual(installer.silent_command("nsis", "x.exe", quiet=True), ["x.exe", "/S"])
+
+    def test_install_log_names(self):
+        self.assertEqual(winget.parse_install_log("UniversityOfAmsterdam.JASP.0.99.0-26-10-26-15-05-48.log"),
+                         ("UniversityOfAmsterdam.JASP", "0.99.0"))
+        self.assertEqual(winget.parse_install_log("7zip.7zip.24.08-26-10-26-15-05-48.log"), ("7zip.7zip", "24.08"))
+        self.assertEqual(winget.parse_install_log("Foo.Bar.1.2.3-beta.4-26-10-26-15-05-48.log"),
+                         ("Foo.Bar", "1.2.3-beta.4"))
+        self.assertIsNone(winget.parse_install_log("WinGet-2026-10-26-15-07-24.237.log"))
+
+
+class Jobs(unittest.TestCase):
+    def test_plan_flags(self):
+        lines = []
+        self.assertEqual(helper.run_plan([["keep-going"], ["quiet"]], lines.append), 0)
+        self.assertTrue(helper._Control.quiet)
+        helper.run_plan([["keep-going"]], lines.append)
+        self.assertFalse(helper._Control.quiet)
+        self.assertEqual(lines, [])                     # flags are not steps
+
+    def test_recheck_keeps_last_answer(self):
+        app = core.App(id="x", name="X", summary="", repo="o/x")
+        app.release = core.Release(tag="v1.0", version="1.0", url="")
+        real = core.fetch_release
+
+        def offline(_app):
+            raise core.HubError("offline")
+        core.fetch_release = offline
+        try:
+            core.recheck_all([app])
+        finally:
+            core.fetch_release = real
+        self.assertEqual(app.release.version, "1.0")
+        self.assertEqual(app.error, "")
 
 
 class Names(unittest.TestCase):

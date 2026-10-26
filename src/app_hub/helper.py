@@ -6,8 +6,14 @@ once. The helper checks every step: installers must come from App Hub's download
 folder, uninstall commands are read from the registry by the helper itself, winget ids
 and clean-up targets are checked against strict patterns.
 
+While it runs, the window can write "stop" or "show" to the job's control file
+(ctl-<stamp>.txt next to the log): stop ends the running installer and skips the rest;
+show restarts a silent install with its own window. job-<stamp>.json says which helper
+runs which log, so a window opened later picks the job up again.
+
 Steps (JSON lists):
   ["keep-going"]                              a failing step does not stop the others
+  ["quiet"]                                   hide installer windows (Preferences ▸ Silent installs)
   ["install", kind, path, label]              silent installer (installer.SILENT)
   ["portable", path, id, name, version, exe, publisher]   unpack a portable app (user only)
   ["uninstall", "HKLM64\\{key}", label]        Settings ▸ Apps entry, quietly when possible
@@ -34,6 +40,63 @@ from . import core, installer, winget, winsys
 
 RUN_DIR = os.path.join(core.DATA_DIR, "run")
 USER_ONLY = {"portable", "store-remove", "store-add", "remove-portable"}
+FLAGS = {"keep-going", "quiet"}          # plan-wide switches, not steps
+STOPPED = 0x4AB                          # ERROR_CANCELLED: the user stopped the job
+
+
+class _Control:
+    """The job running in this process: its current program, the stop/show request, and
+    (while an elevated helper runs it) the control file the window writes to."""
+    lock = threading.Lock()
+    proc = None
+    request = ""
+    quiet = False
+    ctl_path = ""
+
+
+def _started(proc):
+    with _Control.lock:
+        _Control.proc = proc
+
+
+def _end_current():
+    """End the running installer with everything it started (taskkill /T)."""
+    with _Control.lock:
+        proc = _Control.proc
+    if proc and proc.poll() is None:
+        winsys.run(["taskkill.exe", "/T", "/F", "/PID", str(proc.pid)], timeout=30)
+
+
+def request(action):
+    """Window side: 'stop' or 'show' for the job that is running now."""
+    if action not in ("stop", "show"):
+        return
+    path = _Control.ctl_path
+    if path:                                   # an elevated helper runs it: tell it by file
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(action)
+    else:                                      # it runs in this process
+        _act(action)
+
+
+def _act(action):
+    if action == "show" and not _Control.quiet:
+        return                                 # its window is already shown
+    _Control.request = action
+    _end_current()
+
+
+def _watch_control(path, stop_event):
+    """Helper side: act on the window's request in `path` (polled twice a second)."""
+    while not stop_event.wait(0.5):
+        try:
+            with open(path, encoding="utf-8") as f:
+                action = f.read().strip()
+            os.remove(path)
+        except OSError:
+            continue
+        if action in ("stop", "show"):
+            _act(action)
 LEFTOVER_ROOTS = [*winsys.PROGRAM_FILES, winsys.PROGRAMDATA, winsys.LOCALAPPDATA, winsys.APPDATA,
                   os.path.join(winsys.LOCALAPPDATA, "Programs")]
 SHORTCUT_ROOTS = [*winsys.start_menu_dirs(), os.path.join(winsys.HOME, "Desktop"),
@@ -218,7 +281,7 @@ def _run_winget(args, log, label=""):
     if not exe:
         raise StepError("winget is not installed (get “App Installer” from the Microsoft Store)")
     if not label:
-        rc, _ = core.run_command([exe, *args[1:]], log)
+        rc, _ = core.run_command([exe, *args[1:]], log, on_start=_started)
     else:
         # Piped winget shows no progress bar; Delivery Optimization reports the download
         # from another thread, so log lines go through one lock.
@@ -235,7 +298,7 @@ def _run_winget(args, log, label=""):
             safe_log(text)
             watch.line(text)
         try:
-            rc, _ = core.run_command([exe, *args[1:]], on_line, on_progress=report)
+            rc, _ = core.run_command([exe, *args[1:]], on_line, on_progress=report, on_start=_started)
         finally:
             watch.stop()
     if rc and winget.explain(rc):
@@ -268,7 +331,7 @@ def run_step(step, log, elevated):
         if not (_inside(path, core.CACHE_DIR) and os.path.isfile(path)):
             raise StepError(f"refusing to run {path}: not an App Hub download")
         log(f"Installing {label} ({installer.KINDS.get(itype, itype)})")
-        rc, _ = core.run_command(installer.silent_command(itype, path), log)
+        rc, _ = core.run_command(installer.silent_command(itype, path, _Control.quiet), log, on_start=_started)
         if rc in (3010, 1641):
             log(f"{label}: restart Windows to finish")
         if rc not in installer.OK_CODES:
@@ -305,7 +368,7 @@ def run_step(step, log, elevated):
             raise StepError(f"bad winget step: {step}")
         log(f"{action.capitalize()} {label} with winget")
         cmd = {"install": winget.install_cmd, "upgrade": winget.upgrade_cmd,
-               "uninstall": winget.uninstall_cmd}[action](package_id, source)
+               "uninstall": winget.uninstall_cmd}[action](package_id, source, _Control.quiet)
         rc = _run_winget(cmd, log, label)
         log(f"Done: {label}" if rc == 0 else f"{label}: winget stopped (code {rc & 0xFFFFFFFF:#x})")
         return rc
@@ -324,7 +387,7 @@ def run_step(step, log, elevated):
 
     if kind == "winget-upgrade-all":
         log("Updating every app winget knows")
-        return _run_winget(winget.upgrade_all_cmd(), log)
+        return _run_winget(winget.upgrade_all_cmd(_Control.quiet), log)
 
     if kind == "store-remove":
         _, full, label = step
@@ -448,17 +511,33 @@ def run_step(step, log, elevated):
     raise StepError(f"unknown step {kind}")
 
 
+RESTARTABLE = {"install", "winget", "winget-upgrade-all"}     # steps "show" can run again
+
+
 def run_plan(plan, log, elevated=False):
     keep_going = any(s and s[0] == "keep-going" for s in plan)
+    _Control.quiet = any(s and s[0] == "quiet" for s in plan)
+    _Control.request = ""
     failed = 0
     for step in plan:
-        if not step or step[0] == "keep-going":
+        if not step or step[0] in FLAGS:
             continue
-        try:
-            rc = run_step([str(x) for x in step], log, elevated)
-        except (core.HubError, OSError, ValueError) as e:
-            log(f"error: {e}")
-            rc = 1
+        while True:
+            try:
+                rc = run_step([str(x) for x in step], log, elevated)
+            except (core.HubError, OSError, ValueError) as e:
+                log(f"error: {e}")
+                rc = 1
+            with _Control.lock:
+                _Control.proc = None
+            if _Control.request == "show" and step[0] in RESTARTABLE:
+                _Control.request, _Control.quiet = "", False
+                log("Starting it again with the installer's own window")
+                continue
+            break
+        if _Control.request == "stop":
+            log("Stopped by you: the rest of this job was skipped")
+            return STOPPED
         if rc:
             failed = rc
             if not keep_going:
@@ -482,6 +561,8 @@ def run_elevated(plan, log):
     with open(plan_path, "w", encoding="utf-8") as f:
         json.dump(plan, f)
     open(log_path, "w", encoding="utf-8").close()
+    _Control.quiet = any(s and s[0] == "quiet" for s in plan)
+    _Control.ctl_path = _ctl_path(log_path)
     cmd = winsys.launcher() + ["--helper", plan_path, "--log", log_path]
     log("Asking Windows for administrator permission (one prompt for every step)")
     try:
@@ -520,6 +601,13 @@ def run_elevated(plan, log):
         winsys.close_handle(handle)
         core._unlink(plan_path)
         core._unlink(log_path)
+        core._unlink(_Control.ctl_path)
+        _Control.ctl_path = ""
+
+
+def _ctl_path(log_path):
+    folder, name = os.path.split(log_path)
+    return os.path.join(folder, "ctl-" + name[len("log-"):])
 
 
 def execute(admin_plan, user_plan, local, log, admin_first=False):
@@ -527,7 +615,8 @@ def execute(admin_plan, user_plan, local, log, admin_first=False):
     to the plans), then the user plan, then the admin plan with one UAC prompt (or the admin
     plan first, e.g. for a restore point before anything changes). Returns (rc, output)."""
     lines = []
-    admin_plan, user_plan = list(admin_plan or []), list(user_plan or [])
+    quiet = [["quiet"]] if core.silent_installs() else []
+    admin_plan, user_plan = quiet + list(admin_plan or []), quiet + list(user_plan or [])
 
     def emit(line):
         lines.append(line)
@@ -542,17 +631,21 @@ def execute(admin_plan, user_plan, local, log, admin_first=False):
         if rc:
             return rc, "\n".join(lines)
     failed = 0
-    has_user = any(s[0] != "keep-going" for s in user_plan)
-    has_admin = any(s[0] != "keep-going" for s in admin_plan)
+    has_user = any(s[0] not in FLAGS for s in user_plan)
+    has_admin = any(s[0] not in FLAGS for s in admin_plan)
     if has_user and not admin_first:
         failed = run_plan(user_plan, emit, elevated=False)
+        if failed == STOPPED:
+            return STOPPED, "\n".join(lines)
     if has_admin:
         rc = run_elevated(admin_plan, emit)
-        if rc in core.AUTH_CANCELLED:
+        if rc in core.AUTH_CANCELLED or rc == STOPPED:
             return rc, "\n".join(lines)
         failed = failed or rc
     if has_user and admin_first:
         failed = run_plan(user_plan, emit, elevated=False) or failed
+        if failed == STOPPED:
+            return STOPPED, "\n".join(lines)
     return (1 if failed else 0), "\n".join(lines)
 
 
@@ -560,8 +653,8 @@ def combine(actions):
     """[(admin_plan, user_plan, local), ...] -> one (admin_plan, user_plan, local) that keeps going."""
     admin, user, locals_ = [["keep-going"]], [["keep-going"]], []
     for a, u, loc in actions:
-        admin += [s for s in a if s[0] != "keep-going"]
-        user += [s for s in u if s[0] != "keep-going"]
+        admin += [s for s in a if s[0] not in FLAGS]
+        user += [s for s in u if s[0] not in FLAGS]
         if loc:
             locals_.append(loc)
 
@@ -573,7 +666,7 @@ def combine(actions):
             except core.HubError as e:
                 log(str(e))
                 failed = 1
-        steps = sum(1 for s in admin_plan + user_plan if s[0] != "keep-going")
+        steps = sum(1 for s in admin_plan + user_plan if s[0] not in FLAGS)
         return 1 if failed and not steps else 0       # keep going with what did download
     return admin, user, local if locals_ else None
 
@@ -595,7 +688,54 @@ def main(plan_path, log_path):
         if not winsys.is_elevated():
             log("error: the helper needs administrator rights")
             return 2
-        return run_plan(plan, log, elevated=True)
+        ctl = _ctl_path(log_path)
+        marker = os.path.join(os.path.dirname(log_path), "job-" + os.path.basename(log_path)[len("log-"):-4] + ".json")
+        try:
+            with open(marker, "w", encoding="utf-8") as f:
+                json.dump({"pid": os.getpid(), "log": log_path, "plan": plan_path, "ctl": ctl,
+                           "quiet": any(s[0] == "quiet" for s in plan), "started": time.time()}, f)
+        except OSError:
+            marker = ""
+        stop_watch = threading.Event()
+        threading.Thread(target=_watch_control, args=(ctl, stop_watch), daemon=True).start()
+        try:
+            return run_plan(plan, log, elevated=True)
+        finally:
+            stop_watch.set()
+            core._unlink(ctl)
+            if marker:
+                core._unlink(marker)
+
+
+def running_jobs():
+    """Elevated helpers still running a job that another App Hub window started (that window
+    was closed or crashed): [{pid, log, plan, ctl, quiet, started}]. Markers of helpers
+    that are gone are removed."""
+    jobs = []
+    try:
+        names = os.listdir(RUN_DIR)
+    except OSError:
+        return jobs
+    for name in names:
+        if not (name.startswith("job-") and name.endswith(".json")):
+            continue
+        path = os.path.join(RUN_DIR, name)
+        try:
+            with open(path, encoding="utf-8") as f:
+                job = json.load(f)
+            pid, owner = int(job["pid"]), int(name[4:].split("-", 1)[0])
+        except (OSError, ValueError, KeyError, TypeError):
+            continue
+        if owner == os.getpid():
+            continue                    # this window's own job: it is following it already
+        if winsys.alive(pid):
+            jobs.append(job)
+        elif winsys.IS_WIN:
+            core._unlink(path)
+            if not winsys.alive(owner):     # nobody reads its log any more
+                for key in ("log", "plan", "ctl"):
+                    core._unlink(job.get(key) or "")
+    return jobs
 
 
 if __name__ == "__main__":
