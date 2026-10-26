@@ -4,8 +4,10 @@ winget has no machine-readable output, so its tables are read by the header's co
 positions (counted in screen cells, so wide characters line up).
 """
 
+import os
 import re
 import shutil
+import threading
 import unicodedata
 
 from . import winsys
@@ -174,3 +176,87 @@ MESSAGES = {
 
 def explain(rc):
     return MESSAGES.get(rc & 0xFFFFFFFF, "")
+
+
+# --- download progress ---------------------------------------------------------
+
+DOWNLOADING = re.compile(r"^Downloading (https?://\S+)")
+# One reading per DO job for the URL ("done total status"), then "-" ends the round.
+DO_POLL = """$u = $env:APPHUB_DO_URL
+while ($true) {
+  Get-DeliveryOptimizationStatus -ErrorAction SilentlyContinue | Where-Object SourceURL -eq $u |
+    ForEach-Object { '{0} {1} {2}' -f $_.TotalBytesDownloaded, $_.FileSize, $_.Status }
+  '-'
+  [Console]::Out.Flush()
+  Start-Sleep -Seconds 1
+}"""
+
+
+def do_reading(round_lines, seen_download):
+    """(done, total) worth reporting from one round of DO_POLL output, or None.
+    Only a job that is downloading now counts, so finished jobs for the same URL from
+    earlier runs are ignored; once one was seen, a finished job means 100 %."""
+    jobs = []
+    for line in round_lines:
+        parts = line.split()
+        if len(parts) == 3 and parts[0].isdigit() and parts[1].isdigit():
+            jobs.append((int(parts[0]), int(parts[1]), parts[2].lower()))
+    active = [j for j in jobs if j[2] in ("downloading", "caching", "paused") and j[1] > 0]
+    if active:
+        done, total, _ = max(active, key=lambda j: j[0])
+        return min(done, total), total
+    done_jobs = [j for j in jobs if j[2] == "complete" and j[1] > 0]
+    if seen_download and done_jobs:
+        total = max(j[1] for j in done_jobs)
+        return total, total
+    return None
+
+
+class DownloadProgress:
+    """winget prints no progress bar when its output is piped, but it downloads through
+    Delivery Optimization, which does keep count. Feed it winget's output lines: after
+    "Downloading <url>" it polls DO for that URL once a second and calls
+    on_bytes(done, total) from a background thread until the download ends or stop()."""
+
+    def __init__(self, on_bytes):
+        self.on_bytes = on_bytes
+        self.proc = None
+
+    def line(self, text):
+        m = DOWNLOADING.match(text.strip())
+        if m:
+            self.stop()
+            self._watch(m.group(1))
+        elif self.proc and text.startswith(("Successfully verified", "Installer downloaded",
+                                            "Starting package install", "Installer hash does not match")):
+            self.stop()
+
+    def _watch(self, url):
+        proc = winsys.powershell_stream(DO_POLL, env={**os.environ, "APPHUB_DO_URL": url})
+        if not proc:
+            return
+        self.proc = proc
+        threading.Thread(target=self._read, args=(proc,), daemon=True).start()
+
+    def _read(self, proc):
+        seen, round_lines = False, []
+        for raw in proc.stdout:
+            line = raw.strip()
+            if line != "-":
+                round_lines.append(line)
+                continue
+            got = do_reading(round_lines, seen)
+            round_lines = []
+            if got:
+                seen = True
+                self.on_bytes(*got)
+                if got[0] >= got[1]:
+                    break
+
+    def stop(self):
+        proc, self.proc = self.proc, None
+        if proc and proc.poll() is None:
+            try:
+                proc.kill()
+            except OSError:
+                pass

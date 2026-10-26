@@ -80,6 +80,19 @@ class Winget(unittest.TestCase):
         self.assertEqual(rows[2]["source"], "msstore")
         self.assertEqual(len(rows), 3)
 
+    def test_download_line(self):
+        m = winget.DOWNLOADING.match("Downloading https://github.com/a/b/releases/download/v1/x.msi")
+        self.assertEqual(m.group(1), "https://github.com/a/b/releases/download/v1/x.msi")
+        self.assertIsNone(winget.DOWNLOADING.match("Downloading dependencies"))
+
+    def test_do_reading(self):
+        # An older finished job for the same URL is ignored until this download was seen.
+        self.assertIsNone(winget.do_reading(["1000 1000 Complete"], False))
+        self.assertEqual(winget.do_reading(["1000 1000 Complete", "300 1000 Downloading"], False), (300, 1000))
+        self.assertEqual(winget.do_reading(["1000 1000 Complete"], True), (1000, 1000))
+        self.assertIsNone(winget.do_reading(["0 0 Caching"], False))        # size not known yet
+        self.assertIsNone(winget.do_reading([], True))
+
 
 class Names(unittest.TestCase):
     def test_base_name(self):

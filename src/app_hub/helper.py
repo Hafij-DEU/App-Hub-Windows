@@ -27,6 +27,7 @@ import os
 import re
 import shutil
 import sys
+import threading
 import time
 
 from . import core, installer, winget, winsys
@@ -216,8 +217,27 @@ def _run_winget(args, log, label=""):
     exe = winget.exe()
     if not exe:
         raise StepError("winget is not installed (get “App Installer” from the Microsoft Store)")
-    rc, _ = core.run_command([exe, *args[1:]], log,
-                             on_progress=progress_reporter(label, log) if label else None)
+    if not label:
+        rc, _ = core.run_command([exe, *args[1:]], log)
+    else:
+        # Piped winget shows no progress bar; Delivery Optimization reports the download
+        # from another thread, so log lines go through one lock.
+        lock = threading.Lock()
+
+        def safe_log(line):
+            with lock:
+                log(line)
+        report = progress_reporter(label, safe_log)
+        watch = winget.DownloadProgress(lambda done, total: report(
+            done * 100 // total, f"{core.human_size(done)} / {core.human_size(total)}"))
+
+        def on_line(text):
+            safe_log(text)
+            watch.line(text)
+        try:
+            rc, _ = core.run_command([exe, *args[1:]], on_line, on_progress=report)
+        finally:
+            watch.stop()
     if rc and winget.explain(rc):
         log(f"winget: {winget.explain(rc)}")
     if (rc & 0xFFFFFFFF) == 0x8A15002B:    # nothing newer: not a failure

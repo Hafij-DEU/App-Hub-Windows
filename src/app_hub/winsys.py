@@ -56,6 +56,19 @@ def powershell(script, timeout=120, env=None):
                 "-Command", full], timeout=timeout, env=env)
 
 
+def powershell_stream(script, env=None):
+    """Start a long-running PowerShell snippet; read its output lines from .stdout.
+    None when PowerShell cannot be started."""
+    full = "[Console]::OutputEncoding = [Text.Encoding]::UTF8; $ProgressPreference = 'SilentlyContinue'; " + script
+    try:
+        return subprocess.Popen(["powershell.exe", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass",
+                                 "-Command", full], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                                stdin=subprocess.DEVNULL, text=True, encoding="utf-8", errors="replace",
+                                env=env, **popen_kwargs())
+    except (OSError, ValueError):
+        return None
+
+
 def which(name):
     return shutil.which(name)
 
