@@ -12,9 +12,9 @@ and the Microsoft Store, with an IObit-style uninstaller and a single administra
 ![GTK 4 + libadwaita](https://img.shields.io/badge/GTK_4-libadwaita-4a86cf?logo=gnome&logoColor=white)
 ![Python 3.12+](https://img.shields.io/badge/Python-3.12+-3776ab?logo=python&logoColor=white)
 
-[![Download AppHubSetup-1.0.5.exe](https://img.shields.io/badge/Download-AppHubSetup--1.0.5.exe-0078D4?style=for-the-badge&logo=windows11&logoColor=white)](https://github.com/Hafij-DEU/Application-hub-windows/releases/download/v1.0.5/AppHubSetup-1.0.5.exe)
+[![Download AppHubSetup-1.0.5.exe](https://img.shields.io/badge/Download-AppHubSetup--1.0.5.exe-0078D4?style=for-the-badge&logo=windows11&logoColor=white)](https://github.com/Hafij-DEU/App-Hub-Windows/releases/download/v1.0.5/AppHubSetup-1.0.5.exe)
 
-[Release notes](https://github.com/Hafij-DEU/Application-hub-windows/releases/latest) ·
+[Release notes](https://github.com/Hafij-DEU/App-Hub-Windows/releases/latest) ·
 [Features](#features) · [Install](#install) · [Command line](#command-line) · [How it works](#how-it-works)
 
 <img src="docs/screenshots/my-apps.png" width="820" alt="App Hub showing My Apps">
@@ -56,7 +56,7 @@ And more:
 ## Install
 
 Download `AppHubSetup-<version>.exe` from the
-[latest release](https://github.com/Hafij-DEU/Application-hub-windows/releases/latest) and run it.
+[latest release](https://github.com/Hafij-DEU/App-Hub-Windows/releases/latest) and run it.
 SmartScreen may warn because the app isn't code-signed: **More info → Run anyway**.
 The installer asks for administrator permission once and installs App Hub for all users. From then
 on, App Hub updates itself from its own card at the top of My Apps.
@@ -133,8 +133,8 @@ Needs [MSYS2](https://www.msys2.org) and [Inno Setup 6](https://jrsoftware.org)
 (`winget install MSYS2.MSYS2 JRSoftware.InnoSetup`). Then, in PowerShell:
 
 ```powershell
-git clone https://github.com/Hafij-DEU/Application-hub-windows.git
-cd Application-hub-windows
+git clone https://github.com/Hafij-DEU/App-Hub-Windows.git
+cd App-Hub-Windows
 powershell -ExecutionPolicy Bypass -File packaging\windows\build.ps1   # dist\AppHubSetup-<version>.exe
 ```
 

@@ -651,7 +651,7 @@ class HomePage:
     def __init__(self, win):
         self.win = win
         catalog = core.load_catalog(include_library=False)
-        self.self_hub = HubSection(win, "App Hub", "This app · github.com/Hafij-DEU/Application-hub-windows",
+        self.self_hub = HubSection(win, "App Hub", "This app · github.com/Hafij-DEU/App-Hub-Windows",
                                    [a for a in catalog if a.section == "self"], wide=True)
         add_btn = Gtk.Button(valign=Gtk.Align.CENTER, tooltip_text="Add your own app from GitHub")
         add_btn.set_child(Adw.ButtonContent(icon_name="list-add-symbolic", label="Add App"))
@@ -3460,7 +3460,7 @@ class Application(Adw.Application):
     def on_about(self, *_):
         Adw.AboutDialog(
             application_name="App Hub", application_icon="", version=__version__,
-            developer_name="Md Hafijur Rahman", website="https://github.com/Hafij-DEU/Application-hub-windows",
+            developer_name="Md Hafijur Rahman", website="https://github.com/Hafij-DEU/App-Hub-Windows",
             comments="Install, update and uninstall apps on Windows: GitHub releases, winget and the "
                      "Microsoft Store, find install methods with AI and clean up leftovers.",
             debug_info=f"{winsys.windows_version()} · {winsys.machine_arch()}",
