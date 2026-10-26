@@ -8,11 +8,11 @@
 and the Microsoft Store, with an IObit-style uninstaller and a single administrator prompt for everything.
 
 ![Windows 11](https://img.shields.io/badge/Windows_11-0078D4?logo=windows11&logoColor=white)
-![Version 1.0.5](https://img.shields.io/badge/version-1.0.5-3584e4)
+![Version 1.0.6](https://img.shields.io/badge/version-1.0.6-3584e4)
 ![GTK 4 + libadwaita](https://img.shields.io/badge/GTK_4-libadwaita-4a86cf?logo=gnome&logoColor=white)
 ![Python 3.12+](https://img.shields.io/badge/Python-3.12+-3776ab?logo=python&logoColor=white)
 
-[![Download AppHubSetup-1.0.5.exe](https://img.shields.io/badge/Download-AppHubSetup--1.0.5.exe-0078D4?style=for-the-badge&logo=windows11&logoColor=white)](https://github.com/Hafij-DEU/App-Hub-Windows/releases/download/v1.0.5/AppHubSetup-1.0.5.exe)
+[![Download AppHubSetup-1.0.6.exe](https://img.shields.io/badge/Download-AppHubSetup--1.0.6.exe-0078D4?style=for-the-badge&logo=windows11&logoColor=white)](https://github.com/Hafij-DEU/App-Hub-Windows/releases/download/v1.0.6/AppHubSetup-1.0.6.exe)
 
 [Release notes](https://github.com/Hafij-DEU/App-Hub-Windows/releases/latest) ·
 [Features](#features) · [Install](#install) · [Command line](#command-line) · [How it works](#how-it-works)
@@ -28,7 +28,7 @@ same window, tabs and cards, built on Windows' own ways of installing software.
 
 | | |
 |---|---|
-| **My Apps** | App cards with icon, status and one button: installs and updates apps straight from their latest GitHub release (Craft Suite, Markd, Draco, Extendo). Only apps with a Windows build are shown. |
+| **My Apps** | App cards with icon, status and one button: installs and updates apps straight from their latest GitHub release (Craft Suite, Markd, Draco, Extendo, MeshDrop, ShiftFix). Only apps with a Windows build are shown. |
 | **Updates** | Checks GitHub and winget, and lists every pending update with old → new version and release notes. Update one app, or everything at once. Also shows whether Windows Update has updates waiting. |
 | **Library** | Any GitHub project with Windows releases (`.exe`, `.msi` or a portable `.zip`), as cards grouped by owner. Starts with 13 creative apps from [storytold](https://github.com/storytold). Add more by link, by account, or by name with AI. |
 | **All Apps** | Every installed app, as Settings ▸ Apps lists them, plus Microsoft Store apps and portable apps, with their real icons. Update, open, open the install folder, star or uninstall each one. **Recently Uninstalled** brings back anything removed in the last 60 days, by any tool. |
