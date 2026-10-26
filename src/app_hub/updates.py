@@ -59,6 +59,24 @@ def ignore(pending, always):
     _save_ignored(data)
 
 
+def reports_old(pending):
+    """The update installed without an error, yet Windows still sees the old version, so it
+    would be offered forever. A fault in the package: KDE Connect 26.08.2's installer tells
+    Windows 26.08.1; winget's VS Code 1.142.0 entry downloads the 1.141.2 installer.
+    Hidden while the app reports `old` and the newest is `new`."""
+    data = _ignored()
+    data[pending.key] = {"name": pending.label, "version": pending.new, "reports": pending.old,
+                         "reason": "reports-old", "time": time.time()}
+    _save_ignored(data)
+
+
+def unchanged_after_job(before, after, done):
+    """Updates the job finished ("Done: <name>") that are still pending unchanged: same app,
+    same old and new version. before/after: [Pending]; done: names the job finished."""
+    old = {p.key: p for p in before}
+    return [p for p in after if p.label in done and p.key in old and (old[p.key].old, old[p.key].new) == (p.old, p.new)]
+
+
 def allow(key):
     data = _ignored()
     data.pop(key, None)
@@ -66,13 +84,18 @@ def allow(key):
 
 
 def ignored_how(pending):
-    """'' (not ignored), 'version' (this version skipped) or 'app' (all updates)."""
+    """'' (not ignored), 'version' (this version skipped), 'app' (all updates) or
+    'reports-old' (installed, but the app still reports the old version)."""
     rule = _ignored().get(pending.key)
     if not rule:
         return ""
     if rule.get("version") == "*":
         return "app"
-    return "version" if rule.get("version") == pending.new else ""
+    if rule.get("version") != pending.new:
+        return ""
+    if rule.get("reason") == "reports-old":
+        return "reports-old" if rule.get("reports") == pending.old else ""
+    return "version"
 
 
 def collect(hub_apps, sys_apps, with_ignored=False):
@@ -109,6 +132,8 @@ def app_ignored(app):
 def row_ignored(row):
     """A winget 'system update' row (runtimes etc.) that is ignored."""
     rule = _ignored().get(f"winget:{row['id']}")
+    if rule and rule.get("reason") == "reports-old" and rule.get("reports") != row.get("version"):
+        return False
     return bool(rule) and rule.get("version") in ("*", row["available"])
 
 

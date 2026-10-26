@@ -189,6 +189,30 @@ class Ignore(unittest.TestCase):
         u.allow(p2.key)
         self.assertEqual(len(u.collect([], [app3])), 1)
 
+    def kde(self, version, new):
+        from app_hub import inventory
+        app = inventory.SysApp("desktop", "HKLM32\\KDE Connect", "KDE Connect", version=version, update=new,
+                               winget_id="KDE.KDEConnect", winget_source="winget")
+        return app, self.updates.Pending(app.name, "winget", version, new, app)
+
+    def test_installed_but_reports_old_version(self):
+        u = self.updates
+        app, before = self.kde("26.08.1", "26.08.2")
+        _, after = self.kde("26.08.1", "26.08.2")
+        # The job finished KDE Connect, yet the same update is still pending.
+        stuck = u.unchanged_after_job([before], [after], {"KDE Connect"})
+        self.assertEqual([p.label for p in stuck], ["KDE Connect"])
+        self.assertEqual(u.unchanged_after_job([before], [after], set()), [])     # not finished: not stuck
+        u.reports_old(stuck[0])
+        self.assertEqual(u.collect([], [app]), [])
+        self.assertEqual(u.ignored_how(after), "reports-old")
+        self.assertTrue(u.row_ignored({"id": "KDE.KDEConnect", "version": "26.08.1", "available": "26.08.2"}))
+        app2, _ = self.kde("26.08.1", "26.08.3")          # a newer release is offered again
+        self.assertEqual(len(u.collect([], [app2])), 1)
+        app3, _ = self.kde("26.08.2", "26.08.3")          # so is anything once it reports another version
+        self.assertEqual(len(u.collect([], [app3])), 1)
+        self.assertFalse(u.row_ignored({"id": "KDE.KDEConnect", "version": "26.08.0", "available": "26.08.2"}))
+
 
 if __name__ == "__main__":
     unittest.main()

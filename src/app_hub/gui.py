@@ -2034,8 +2034,12 @@ class UpdatesPage:
                   for r in self.win.all_system_upgrades if updates.row_ignored(r)]
         for p in items:
             how = updates.ignored_how(p)
-            row = Adw.ActionRow(title=GLib.markup_escape_text(p.label), subtitle=GLib.markup_escape_text(
-                f"{p.old} → {p.new} · " + ("all updates ignored" if how == "app" else "this version skipped")))
+            note = {"app": f"{p.old} → {p.new} · all updates ignored",
+                    "reports-old": f"{p.new} was installed, but Windows still sees {p.old} "
+                                   "(a fault in the package) · hidden until a newer version"
+                    }.get(how, f"{p.old} → {p.new} · this version skipped")
+            row = Adw.ActionRow(title=GLib.markup_escape_text(p.label), subtitle=GLib.markup_escape_text(note),
+                                subtitle_lines=3)
             row.add_suffix(text_button("Allow", lambda p=p: self.allow(p.key, p.label)))
             self.ignored_rows.append(row)
             self.ignored_group.add(row)
@@ -2847,6 +2851,7 @@ class Window(Adw.ApplicationWindow):
         self.install_bar = InstallBar(self)
         view.add_top_bar(self.install_bar.widget)
         self.job_quiet = False       # the running job hides installer windows
+        self.job_updates = None      # (pending updates when the job began, apps it finished)
         self.followed = None         # a closed window's job this one follows: {job, pos, pending}
         self.outside = []            # winget installs App Hub did not start: [(id, version, started)]
 
@@ -3233,8 +3238,29 @@ class Window(Adw.ApplicationWindow):
         self.inventory_loaded = True
         if hasattr(self, "updates_page"):
             self.updates_page.show_sources(apps)
+        if self.job_updates and not self.busy and self.apps_page.final:
+            self.hide_unchanged_updates()
         self.home.sync()
         self.sync_update_everything()
+
+    def hide_unchanged_updates(self):
+        """After a job: an update it installed without an error whose app still reports the
+        old version would be offered forever, so hide it (Ignored Updates says why)."""
+        before, done = self.job_updates
+        self.job_updates = None
+        stuck = updates.unchanged_after_job(before, self.pending_updates(), done)
+        if not stuck:
+            return
+        for p in stuck:
+            updates.reports_old(p)
+        self.updates_page.signature = None
+        lines = "\n".join(f"• {p.label}: {p.new} installed, Windows still sees {p.old}" for p in stuck)
+        self.alert("Installed, but the version did not change",
+                   f"{lines}\n\nThe installer finished without an error, but Windows still sees the old version, so "
+                   "the same update would be offered again and again. That is a fault in the package: its installer "
+                   "reports the old version, or winget's entry for the new version points to the old installer. "
+                   "App Hub hides this update until a newer version comes out; "
+                   "Updates ▸ Ignored Updates ▸ Allow shows it again.")
 
     def find_installed(self, recipe):
         """The installed SysApp a favorite recipe stands for, or None."""
@@ -3270,6 +3296,7 @@ class Window(Adw.ApplicationWindow):
             return
         self.set_busy(True)
         self.job_quiet = core.silent_installs()
+        self.job_updates = (self.pending_updates(), set())     # (pending before, names finished)
         self.log(f"== {title}")
 
         def log(line):
@@ -3320,6 +3347,8 @@ class Window(Adw.ApplicationWindow):
 
     def job_line(self, line):
         """A line of the running job's log: name the app on the bar and say how far it is."""
+        if line.startswith("Done: ") and self.job_updates:
+            self.job_updates[1].add(line[len("Done: "):])
         m = STEP_LINE.match(line)
         if m:
             if m.group(1):              # "Upgrade JASP with winget"
