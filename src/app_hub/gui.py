@@ -3721,13 +3721,27 @@ class Application(Adw.Application):
             GLib.idle_add(lambda: win.open_file(path) and False)
 
     def on_about(self, *_):
-        Adw.AboutDialog(
+        about = Adw.AboutDialog(
             application_name="App Hub", application_icon="", version=__version__,
-            developer_name="Md Hafijur Rahman", website="https://github.com/Hafij-DEU/App-Hub-Windows",
+            developer_name="Md. Hafijur Rahman", website="https://github.com/Hafij-DEU/App-Hub-Windows",
             comments="Install, update and uninstall apps on Windows: GitHub releases, winget and the "
-                     "Microsoft Store, find install methods with AI and clean up leftovers.",
+                     "Microsoft Store, find install methods with AI and clean up leftovers.\n\n"
+                     "Developed by Md. Hafijur Rahman.\n"
+                     "GitHub: https://github.com/Hafij-DEU/App-Hub-Windows\n\n"
+                     "This app was generated with AI. Developer support may not be available.",
+            license_type=Gtk.License.GPL_3_0,
             debug_info=f"{winsys.windows_version()} · {winsys.machine_arch()}",
-        ).present(self.get_active_window())
+        )
+        about.add_legal_section(
+            "Third-party software",
+            None,
+            Gtk.License.CUSTOM,
+            "Python (PSF License); PyGObject, GTK 4, libadwaita and the MSYS2 UCRT64 runtime libraries "
+            "(LGPL-2.1+); PyInstaller bootloader (GPL-2.0 with bootloader exception). The installer is "
+            "built with Inno Setup. Default Library icons come from the storytold repositories "
+            "(Apache-2.0).",
+        )
+        about.present(self.get_active_window())
 
 
 def snapshot_pages(win, folder, pages, delay=12):

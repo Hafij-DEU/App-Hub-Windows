@@ -1,0 +1,35 @@
+name: Windows installer
+
+# Builds AppHubSetup-<version>.exe with packaging/windows/build.ps1 and attaches it to the release.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to attach the installer to
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name || inputs.tag }}
+      - name: Inno Setup
+        run: choco install innosetup -y --no-progress
+      - name: Build
+        run: powershell -ExecutionPolicy Bypass -File packaging\windows\build.ps1
+      - name: Upload
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name || inputs.tag }}
+        run: |
+          cd dist
+          sha256sum AppHubSetup-*.exe > SHA256SUMS.txt
+          gh release upload "$TAG" AppHubSetup-*.exe SHA256SUMS.txt --clobber
