@@ -24,12 +24,6 @@
                                             "summary":  "Send files between your PC and phones"
                                         },
                                         {
-                                            "id":  "markd",
-                                            "source":  "hub",
-                                            "name":  "Markd",
-                                            "summary":  "Markdown reader and editor"
-                                        },
-                                        {
                                             "id":  "craft-suite",
                                             "source":  "hub",
                                             "name":  "Craft Suite",

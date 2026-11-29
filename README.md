@@ -28,7 +28,7 @@ same window, tabs and cards, built on Windows' own ways of installing software.
 
 | | |
 |---|---|
-| **My Apps** | App cards with icon, status and one button: installs and updates apps straight from their latest GitHub release (Craft Suite, Markd, Draco, Extendo, MeshDrop, ShiftFix). Only apps with a Windows build are shown. |
+| **My Apps** | App cards with icon, status and one button: installs and updates apps straight from their latest GitHub release (Craft Suite, Draco, Extendo, MeshDrop, ShiftFix). Only apps with a Windows build are shown. |
 | **Updates** | Checks GitHub and winget, and lists every pending update with old → new version and release notes. Update one app, or everything at once, with a live download bar for winget updates too. Also shows whether Windows Update has updates waiting. While anything installs, a bar under the header names the app and step, with **Stop** and **Show Installer**; it also picks up an install that a closed App Hub window or winget outside App Hub started. Installers show their own progress window unless **Preferences ▸ Silent installs** is on. The list re-checks GitHub every 15 minutes while App Hub stays open. If an update installs without an error but the app still reports its old version (a fault in the package: its installer, or winget's entry for it), App Hub hides that update under **Ignored Updates** with a note, instead of offering it again and again. |
 | **Library** | Any GitHub project with Windows releases (`.exe`, `.msi` or a portable `.zip`), as cards grouped by owner. Starts with 13 creative apps from [storytold](https://github.com/storytold). Add more by link, by account, or by name with AI. |
 | **All Apps** | Every installed app, as Settings ▸ Apps lists them, plus Microsoft Store apps and portable apps, with their real icons. Update, open, open the install folder, star or uninstall each one. **Recently Uninstalled** brings back anything removed in the last 60 days, by any tool. |
@@ -83,7 +83,7 @@ window to it. The Start menu has an **App Hub Updates** shortcut that does this.
 | Command | What it does |
 |---|---|
 | `app-hub list [--json]` | My Apps and Library: installed vs latest |
-| `app-hub install markd` · `update [APP…]` | Install or update GitHub apps |
+| `app-hub install draco` · `update [APP…]` | Install or update GitHub apps |
 | `app-hub update-all [-y] [--dry-run] [--json]` | Every app update plus winget, one administrator prompt |
 | `app-hub apps [--json] [--updates]` | Every installed app with its updates |
 | `app-hub recent` | Recently uninstalled apps |

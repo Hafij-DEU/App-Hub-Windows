@@ -150,8 +150,8 @@ class Names(unittest.TestCase):
     def test_catalog_match(self):
         apps = {a.id: a for a in core.load_catalog(False)}
         self.assertTrue(core.compile_match(apps["draco"]).search("Draco Download Manager version 1.4.7"))
-        self.assertTrue(core.compile_match(apps["markd"]).search("Markd 0.24.5"))
-        self.assertFalse(core.compile_match(apps["markd"]).search("Markdown Monster"))
+        self.assertTrue(core.compile_match(apps["craft-suite"]).search("Craft Suite 1.2.0"))
+        self.assertFalse(core.compile_match(apps["craft-suite"]).search("Craftsman Studio"))
         self.assertTrue(core.compile_match(apps["app-hub"]).search("App Hub version 1.0.0"))
         self.assertFalse(core.compile_match(apps["app-hub"]).search("App Hub Helper Tools"))
 

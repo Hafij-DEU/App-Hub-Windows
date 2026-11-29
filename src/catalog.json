@@ -25,13 +25,6 @@
       "match": "^Craft[ -]?Suite"
     },
     {
-      "id": "markd",
-      "name": "Markd",
-      "summary": "Markdown reader and editor",
-      "repo": "Hafij-BGE/markd",
-      "match": "^Markd(\\s|$)"
-    },
-    {
       "id": "draco",
       "name": "Draco Download Manager",
       "summary": "Fast multi-connection download manager",
