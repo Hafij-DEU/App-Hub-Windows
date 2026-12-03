@@ -51,6 +51,20 @@
       "uninstall_key": "{8C3F4E2A-6B1D-4F7A-9E0C-5D2B7A1C3E94}_is1"
     },
     {
+      "id": "inkwell-pdf",
+      "name": "Inkwell PDF",
+      "summary": "Write on PDFs, add comments, read aloud, ask AI",
+      "repo": "Hafij-DEU/inkwell-pdf",
+      "asset_pattern": "(?i)^inkwell-pdf-.*-setup\\.exe$",
+      "match": "^Inkwell PDF(\\s|$)",
+      "browser_extensions": [
+        {
+          "pattern": "inkwell-pdf-[0-9.]+\\.zip",
+          "folder": "Inkwell PDF Browser Extension"
+        }
+      ]
+    },
+    {
       "id": "meshdrop",
       "name": "MeshDrop",
       "summary": "Send files between your PC and phones, on Wi-Fi or through your own hub",
