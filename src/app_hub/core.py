@@ -493,11 +493,26 @@ def _tokens(low):
     return set(re.split(r"[^a-z0-9]+", low.replace("x86_64", "x64").replace("x86-64", "x64")))
 
 
-def asset_score(name, arch=None):
+def own_names(app):
+    """The app's own name as it may appear in its file names ("Android Desk" →
+    "androiddesk", "android-desk", ...), so a word in it such as "android" does not
+    mark its Windows installer as a file for another platform."""
+    out = set()
+    for n in (app.id, app.name):
+        n = (n or "").lower().strip()
+        if n:
+            out |= {n, n.replace(" ", ""), n.replace(" ", "-"), n.replace(" ", "_"), n.replace(" ", ".")}
+    return sorted(out, key=len, reverse=True)
+
+
+def asset_score(name, arch=None, own=()):
     """How well a release file fits this PC (0 = not usable). Prefers installers over
-    portable zips, this machine's architecture over a generic build."""
+    portable zips, this machine's architecture over a generic build. `own` holds the
+    app's own name in file-name forms (own_names): it is left out of the platform check."""
     arch = arch or winsys.machine_arch()
     low = name.lower()
+    for n in own:
+        low = low.replace(n, " ")
     kind = asset_kind(name)
     if not kind or NOT_WINDOWS.search(low):
         return 0
@@ -521,13 +536,13 @@ def asset_score(name, arch=None):
     return max(1, base * 3 + own)
 
 
-def pick_asset(assets, pattern="", arch=None):
+def pick_asset(assets, pattern="", arch=None, own=()):
     best, best_score = None, 0
     for asset in assets:
         name = asset["name"]
         if pattern and not re.search(pattern, name):
             continue
-        score = asset_score(name, arch)
+        score = asset_score(name, arch, own)
         if score > best_score:
             best, best_score = asset, score
     return best
@@ -536,14 +551,15 @@ def pick_asset(assets, pattern="", arch=None):
 def fetch_release(app):
     data = _get_json(f"{API}/repos/{app.repo}/releases/latest")
     skipped = ""
-    if not pick_asset(data.get("assets", []), app.asset_pattern):
+    own = own_names(app)
+    if not pick_asset(data.get("assets", []), app.asset_pattern, own=own):
         # The newest release may ship only other platforms (e.g. a Linux-only fix):
         # use the newest stable release that has a Windows download.
         recent = recent_releases(app.repo)
 
         for r in recent if isinstance(recent, list) else []:
             if not r.get("draft") and not r.get("prerelease") and pick_asset(r.get("assets", []),
-                                                                             app.asset_pattern):
+                                                                             app.asset_pattern, own=own):
                 skipped = data.get("tag_name", "")
                 stale = data if isinstance(data, Stale) else None
                 data = r
@@ -556,7 +572,7 @@ def fetch_release(app):
                   notes=(data.get("body") or "").strip(), published=data.get("published_at") or "",
                   stale=data.since if isinstance(data, Stale) else 0, skipped=skipped)
     assets = data.get("assets", [])
-    asset = pick_asset(assets, app.asset_pattern)
+    asset = pick_asset(assets, app.asset_pattern, own=own)
     if asset:
         rel.asset_name = asset["name"]
         rel.asset_url = asset["browser_download_url"]
@@ -608,11 +624,12 @@ def download_stats(app):
     except Exception as e:  # noqa: BLE001 - e.g. a stale cache entry that is not a list
         raise HubError(str(e)) from None
     out = []
+    own = own_names(app)
     for r in data if isinstance(data, list) else []:
         if r.get("draft"):
             continue
         n = sum(a.get("download_count", 0) for a in r.get("assets", [])
-                if asset_score(a.get("name", ""), "x64") or asset_score(a.get("name", ""), "arm64"))
+                if asset_score(a.get("name", ""), "x64", own) or asset_score(a.get("name", ""), "arm64", own))
         out.append((r.get("tag_name", ""), (r.get("published_at") or "")[:10], n))
     return out
 

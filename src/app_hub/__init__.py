@@ -1,3 +1,3 @@
-__version__ = "1.0.12"
+__version__ = "1.0.13"
 APP_ID = "io.github.hafij_bge.AppHub"
 APP_NAME = "App Hub"

@@ -17,6 +17,15 @@
       "section": "self"
     },
     {
+      "id": "android-desk",
+      "name": "Android Desk",
+      "summary": "Your Android phone as a desktop: apps in windows, mirror, quick settings",
+      "repo": "Hafij-DEU/android-desk",
+      "asset_pattern": "(?i)^AndroidDesk-v.*-win64-setup\\.exe$",
+      "match": "^Android Desk(\\s|$)",
+      "uninstall_key": "{8E74A2B1-5F2B-4D43-A4B9-2F6C8A9E0D11}_is1"
+    },
+    {
       "id": "craft-suite",
       "name": "Craft Suite",
       "summary": "Word, Slide, Spreadsheet and Markd in one window",

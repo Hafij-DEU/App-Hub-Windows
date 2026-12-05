@@ -42,6 +42,18 @@ class Assets(unittest.TestCase):
         got = core.pick_asset([{"name": n} for n in names], pattern, arch)
         return got["name"] if got else None
 
+    def test_own_name_with_platform_word(self):
+        # "Android Desk" contains "android": its Windows setup must still be picked.
+        names = ["android-desk-0.7.3-1.x86_64.rpm", "android-desk-companion.apk",
+                 "android-desk_0.7.3_amd64.deb", "AndroidDesk-v0.7.3-win64-portable.zip",
+                 "AndroidDesk-v0.7.3-win64-setup.exe"]
+        app = core.App(id="android-desk", name="Android Desk", summary="", repo="")
+        got = core.pick_asset([{"name": n} for n in names], "", "x64", core.own_names(app))
+        self.assertEqual(got["name"], "AndroidDesk-v0.7.3-win64-setup.exe")
+        self.assertIsNone(self.pick(names))   # without the own name: all look non-Windows
+        for n in names[:3]:
+            self.assertEqual(core.asset_score(n, "x64", core.own_names(app)), 0)
+
     def test_installers_win(self):
         self.assertEqual(self.pick(self.MARKD), "markd-win-x64-0.24.5-setup.exe")
         self.assertEqual(self.pick(self.DRACO), "DracoSetup-1.8.6.exe")
