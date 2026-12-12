@@ -26,6 +26,33 @@
       "uninstall_key": "{8E74A2B1-5F2B-4D43-A4B9-2F6C8A9E0D11}_is1"
     },
     {
+      "id": "craft-word",
+      "name": "Word (Craft Apps)",
+      "summary": "Word processor: Ask AI, tabs, your fonts, shared settings (Craft Apps)",
+      "repo": "Hafij-BGE/craft-apps",
+      "asset_pattern": "(?i)^craft-word_.*_windows-x64-setup\\.exe$",
+      "match": "^Word \\(Craft Apps\\)",
+      "uninstall_key": "{B1D3E7A2-5C48-4F19-8E6B-3A0D91C4F7E1}_is1"
+    },
+    {
+      "id": "craft-powerpoint",
+      "name": "PowerPoint (Craft Apps)",
+      "summary": "Slide maker: Ask AI, tabs, presenter view, shared settings (Craft Apps)",
+      "repo": "Hafij-BGE/craft-apps",
+      "asset_pattern": "(?i)^craft-powerpoint_.*_windows-x64-setup\\.exe$",
+      "match": "^PowerPoint \\(Craft Apps\\)",
+      "uninstall_key": "{C4F8A1B6-2D73-4E90-9B5A-7E12D6A3C8F4}_is1"
+    },
+    {
+      "id": "craft-excel",
+      "name": "Excel (Craft Apps)",
+      "summary": "Spreadsheets: Ask AI, tabs, charts, shared settings (Craft Apps)",
+      "repo": "Hafij-BGE/craft-apps",
+      "asset_pattern": "(?i)^craft-excel_.*_windows-x64-setup\\.exe$",
+      "match": "^Excel \\(Craft Apps\\)",
+      "uninstall_key": "{D7A2C5E9-8B14-4A36-A1F0-5C9E3B7D2A68}_is1"
+    },
+    {
       "id": "craft-suite",
       "name": "Craft Suite",
       "summary": "Word, Slide, Spreadsheet and Markd in one window",
