@@ -1,8 +1,10 @@
 <div align="center">
 
-<img src="src/icons/app-hub.png" width="112" alt="App Hub icon">
+<img src="src/icons/app-hub.png" width="112" alt="Reefora Hub icon">
 
-# App Hub for Windows
+# Reefora Hub for Windows
+
+*Formerly App Hub.*
 
 **One window to install, update and remove every app on Windows 11:** GitHub releases, winget
 and the Microsoft Store, with an IObit-style uninstaller and a single administrator prompt for everything.
@@ -17,19 +19,19 @@ and the Microsoft Store, with an IObit-style uninstaller and a single administra
 [Release notes](https://github.com/Hafij-DEU/App-Hub-Windows/releases/latest) ·
 [Features](#features) · [Install](#install) · [Command line](#command-line) · [How it works](#how-it-works)
 
-<img src="docs/screenshots/my-apps.png" width="820" alt="App Hub showing My Apps">
+<img src="docs/screenshots/my-apps.png" width="820" alt="Reefora Hub showing My Apps">
 
 </div>
 
-The Windows version of [App Hub for Ubuntu](https://github.com/Hafij-DEU/Application-hub): the
+The Windows version of [Reefora Hub for Ubuntu](https://github.com/Hafij-DEU/Application-hub): the
 same window, tabs and cards, built on Windows' own ways of installing software.
 
 ## Features
 
 | | |
 |---|---|
-| **My Apps** | App cards with icon, status and one button: installs and updates apps straight from their latest GitHub release (Craft Suite, Draco, Extendo, MeshDrop, ShiftFix). Only apps with a Windows build are shown. |
-| **Updates** | Checks GitHub and winget, and lists every pending update with old → new version and release notes. Update one app, or everything at once, with a live download bar for winget updates too. Also shows whether Windows Update has updates waiting. While anything installs, a bar under the header names the app and step, with **Stop** and **Show Installer**; it also picks up an install that a closed App Hub window or winget outside App Hub started. Installers show their own progress window unless **Preferences ▸ Silent installs** is on. The list re-checks GitHub every 15 minutes while App Hub stays open. If an update installs without an error but the app still reports its old version (a fault in the package: its installer, or winget's entry for it), App Hub hides that update under **Ignored Updates** with a note, instead of offering it again and again. |
+| **My Apps** | App cards with icon, status and one button: installs and updates apps straight from their latest GitHub release (Reefora Office, Reefora Fetch, Extendo, Reefora Drop, ShiftFix). Only apps with a Windows build are shown. |
+| **Updates** | Checks GitHub and winget, and lists every pending update with old → new version and release notes. Update one app, or everything at once, with a live download bar for winget updates too. Also shows whether Windows Update has updates waiting. While anything installs, a bar under the header names the app and step, with **Stop** and **Show Installer**; it also picks up an install that a closed Reefora Hub window or winget outside Reefora Hub started. Installers show their own progress window unless **Preferences ▸ Silent installs** is on. The list re-checks GitHub every 15 minutes while Reefora Hub stays open. If an update installs without an error but the app still reports its old version (a fault in the package: its installer, or winget's entry for it), Reefora Hub hides that update under **Ignored Updates** with a note, instead of offering it again and again. |
 | **Library** | Any GitHub project with Windows releases (`.exe`, `.msi` or a portable `.zip`), as cards grouped by owner. Starts with 13 creative apps from [storytold](https://github.com/storytold). Add more by link, by account, or by name with AI. |
 | **All Apps** | Every installed app, as Settings ▸ Apps lists them, plus Microsoft Store apps and portable apps, with their real icons. Update, open, open the install folder, star or uninstall each one. **Recently Uninstalled** brings back anything removed in the last 60 days, by any tool. |
 | **Uninstaller** | Thorough removal like IObit Uninstaller: optional restore point, the app's own uninstaller (silently when it can), then a **Powerful Scan** for leftovers: folders, registry keys, shortcuts, services and scheduled tasks. **Force Removal** when an uninstaller is missing or fails. Select several apps in All Apps to remove them in one go. Registry keys are saved to a `.reg` backup first; folders go to the Recycle Bin. |
@@ -43,7 +45,7 @@ And more:
   failing app does not stop the others.
 - 💽 **Free space at a glance.** The bottom bar shows free space on the Windows drive, with
   **Free Up Space** to open the Cleaner.
-- 📦 **Install any program file.** Open an `.exe`, `.msi`, `.msix` or portable `.zip`: App Hub shows
+- 📦 **Install any program file.** Open an `.exe`, `.msi`, `.msix` or portable `.zip`: Reefora Hub shows
   what kind of installer it is, its version and who signed it, then installs it silently when it can.
 - 🗂️ **Portable apps become real apps.** A `.zip` or single `.exe` release is unpacked to
   `%LOCALAPPDATA%\Programs\App Hub Apps`, with a Start menu shortcut and an entry in Settings ▸ Apps.
@@ -58,8 +60,8 @@ And more:
 Download `AppHubSetup-<version>.exe` from the
 [latest release](https://github.com/Hafij-DEU/App-Hub-Windows/releases/latest) and run it.
 SmartScreen may warn because the app isn't code-signed: **More info → Run anyway**.
-The installer asks for administrator permission once and installs App Hub for all users. From then
-on, App Hub updates itself from its own card at the top of My Apps.
+The installer asks for administrator permission once and installs Reefora Hub for all users. From then
+on, Reefora Hub updates itself from its own card at the top of My Apps.
 
 Requires Windows 10 1809 or newer (made for Windows 11), x64 or ARM64 (x64 build).
 **winget** ("App Installer", included in Windows 11) adds updates for all your other apps.
@@ -67,14 +69,17 @@ Requires Windows 10 1809 or newer (made for Windows 11), x64 or ARM64 (x64 build
 ## Setup tips
 
 **GitHub sign-in (recommended).** Without it, GitHub allows only 60 update checks per hour per
-network. App Hub uses your GitHub CLI login (`gh auth login`) automatically, or a token saved in
+network. Reefora Hub uses your GitHub CLI login (`gh auth login`) automatically, or a token saved in
 **Menu ▸ Preferences** (it needs no permissions); either raises the limit to 5000.
 
 **AI Install.** Add a free Gemini API key in **Menu ▸ Preferences**
 ([get one here](https://aistudio.google.com/apikey)), or set `GEMINI_API_KEY`.
 
+**Update check at sign-in.** After you sign in to Windows, Hub looks for updates of your installed apps
+once and shows a notification if there are any. Turn it off in **Menu ▸ Preferences ▸ Updates**.
+
 **Open a page directly.** `AppHub.exe --page updates` opens the Updates page, or switches the open
-window to it. The Start menu has an **App Hub Updates** shortcut that does this.
+window to it. The Start menu has an **Reefora Hub Updates** shortcut that does this.
 
 ## Command line
 
@@ -93,27 +98,27 @@ window to it. The Start menu has an **App Hub Updates** shortcut that does this.
 
 ## How it works
 
-**Administrator rights.** Everything that needs them goes through App Hub itself, started once
+**Administrator rights.** Everything that needs them goes through Reefora Hub itself, started once
 with UAC as `AppHub.exe --helper PLAN`. The plan is a JSON list of steps (`install`, `uninstall`,
-`winget`, `clean`, `recycle`, …). The helper checks every step: installers must come from App Hub's
+`winget`, `clean`, `recycle`, …). The helper checks every step: installers must come from Reefora Hub's
 own download folder, uninstall commands are read from the registry by the helper itself, winget ids
 must match a strict pattern, and the Cleaner may only recycle folders under AppData, ProgramData or
 Program Files that are not part of Windows.
 
-**GitHub releases.** App Hub picks the Windows file that fits this PC: an installer before a
+**GitHub releases.** Reefora Hub picks the Windows file that fits this PC: an installer before a
 portable `.zip`, this machine's architecture before another one (x64 builds run on ARM64). It
 verifies the SHA-256 against GitHub's digest or a `SHA256SUMS` file. If the newest release has no
 Windows build, it offers the newest one that does. Answers are cached with ETags, so unchanged
 checks don't count against the rate limit.
 
-**Installers.** App Hub recognises Inno Setup, NSIS, WiX, Squirrel and Windows Installer (`.msi`)
+**Installers.** Reefora Hub recognises Inno Setup, NSIS, WiX, Squirrel and Windows Installer (`.msi`)
 files and runs them silently. Apps installed only for you are updated without a prompt; apps
 installed for all users go into the elevated plan. Installers it does not recognise open their own
 window.
 
 **Installed apps.** All Apps reads the Uninstall registry keys (what Settings ▸ Apps shows), the
 Start menu and the Microsoft Store packages. `winget list` adds package ids and available updates.
-Windows keeps no log of removed programs, so App Hub remembers what was installed and notices
+Windows keeps no log of removed programs, so Reefora Hub remembers what was installed and notices
 what disappeared since, whatever removed it.
 
 **Your files.**
@@ -121,11 +126,12 @@ what disappeared since, whatever removed it.
 | Path | Contents |
 |---|---|
 | `%APPDATA%\App Hub\settings.json` | Gemini key and model, GitHub token, theme |
+| `%APPDATA%\App Hub\whats-new.json` | The version whose What's New was shown last |
 | `%APPDATA%\App Hub\library.json` | Apps you added, and default Library apps you removed |
 | `%LOCALAPPDATA%\App Hub\` | Favorites, uninstall history, icon cache |
 | `%LOCALAPPDATA%\App Hub\cache\` | GitHub answers and downloaded installers |
 | `%LOCALAPPDATA%\App Hub\registry-backups\` | `.reg` copies of registry keys the uninstaller deleted (double-click to restore) |
-| `%LOCALAPPDATA%\Programs\App Hub Apps\` | Portable apps App Hub unpacked |
+| `%LOCALAPPDATA%\Programs\App Hub Apps\` | Portable apps Reefora Hub unpacked |
 
 ## Build from source
 
@@ -138,7 +144,7 @@ cd App-Hub-Windows
 powershell -ExecutionPolicy Bypass -File packaging\windows\build.ps1   # dist\AppHubSetup-<version>.exe
 ```
 
-Releases are tagged `v<version>` and carry `AppHubSetup-<version>.exe`; App Hub finds its own updates by that file name.
+Releases are tagged `v<version>` and carry `AppHubSetup-<version>.exe`; Reefora Hub finds its own updates by that file name.
 
 To run it from source: `C:\msys64\ucrt64\bin\pythonw.exe bin\app-hub.pyw` (with `C:\msys64\ucrt64\bin`
 on `PATH`). The app is plain Python in `src/app_hub/`: `gui.py` is the window, `cli.py` the terminal
@@ -155,7 +161,7 @@ repositories and are used under the Apache License 2.0.
 
 ## License
 
-App Hub for Windows is free software under the GNU General Public License v3.0 (see [LICENSE](LICENSE)).
+Reefora Hub for Windows is free software under the GNU General Public License v3.0 (see [LICENSE](LICENSE)).
 Copyright © 2026 Md. Hafijur Rahman. The installer bundles Python (PSF License), PyGObject, GTK 4,
 libadwaita and the MSYS2 UCRT64 runtime libraries (LGPL-2.1+), frozen with PyInstaller.
 

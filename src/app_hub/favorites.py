@@ -21,7 +21,7 @@ from dataclasses import asdict, dataclass
 from . import core, installer, winsys
 
 FAVORITES = os.path.join(core.DATA_DIR, "favorites.json")
-CHANNEL_LABELS = {"winget": "winget", "msstore": "Store", "hub": "App Hub", "github": "GitHub",
+CHANNEL_LABELS = {"winget": "winget", "msstore": "Store", "hub": "Reefora Hub", "github": "GitHub",
                   "url": "Download", "web": "Self install"}
 
 
@@ -51,7 +51,7 @@ class Recipe:
         if self.channel == "msstore":
             return f"Microsoft Store: {self.id}"
         if self.channel == "hub":
-            return f"App Hub: latest release of {self.name}"
+            return f"Reefora Hub: latest release of {self.name}"
         if self.channel == "github":
             return f"latest Windows download from github.com/{self.id}/releases"
         if self.channel == "web":
@@ -86,10 +86,17 @@ def from_removed(entry):
 def load():
     try:
         with open(FAVORITES, encoding="utf-8") as f:
-            return [Recipe(**{k: v for k, v in r.items() if k in Recipe.__dataclass_fields__})
-                    for r in json.load(f)]
+            recipes = [Recipe(**{k: v for k, v in r.items() if k in Recipe.__dataclass_fields__})
+                       for r in json.load(f)]
     except (OSError, ValueError, TypeError):
         return []
+    if any(r.channel == "hub" for r in recipes):
+        # A saved favorite holds the name of its day; show the catalog's current one.
+        names = {a.id: a.name for a in core.load_catalog()}
+        for r in recipes:
+            if r.channel == "hub":
+                r.name = names.get(r.id, r.name)
+    return recipes
 
 
 def save(recipes):
@@ -173,7 +180,7 @@ def install_actions(recipe, catalog=None, close=False):
             apps = catalog if catalog is not None else core.load_catalog()
             app = next((a for a in apps if a.id == recipe.id), None)
             if not app:
-                raise core.HubError(f"{recipe.name} is not in the App Hub catalog")
+                raise core.HubError(f"{recipe.name} is not in the Reefora Hub catalog")
             core.refresh_installed([app])
         else:
             app = core.App(id=re.sub(r"[^A-Za-z0-9._-]", "_", recipe.id), name=recipe.name, summary="",

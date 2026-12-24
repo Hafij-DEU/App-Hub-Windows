@@ -1,0 +1,76 @@
+[
+  {
+    "version": "1.1.0",
+    "date": "2026-12-24",
+    "changes": [
+      {
+        "type": "New",
+        "text": "Reefora Hub looks for updates each time you sign in and shows a notification. Click it to open the Updates page. You can turn this off in Preferences."
+      },
+      {
+        "type": "New",
+        "text": "App Hub is now called Reefora Hub."
+      },
+      {
+        "type": "New",
+        "text": "The app has a What's new page: open it from the menu at any time."
+      },
+      {
+        "type": "New",
+        "text": "The apps in the list show their new Reefora names and icons."
+      },
+      {
+        "type": "Improved",
+        "text": "The icon you know stays, with a small coral added."
+      },
+      {
+        "type": "Improved",
+        "text": "Your settings, favorites, added apps and installed apps stay as they are."
+      }
+    ]
+  },
+  {
+    "version": "1.0.14",
+    "date": "2026-12-13",
+    "changes": [
+      {
+        "type": "New",
+        "text": "Word, PowerPoint and Excel (Craft Apps) in My Apps."
+      }
+    ]
+  },
+  {
+    "version": "1.0.13",
+    "date": "2026-12-05",
+    "changes": [
+      {
+        "type": "New",
+        "text": "Android Desk in My Apps."
+      },
+      {
+        "type": "Fixed",
+        "text": "Installers of apps with “Android” in their name are no longer skipped."
+      }
+    ]
+  },
+  {
+    "version": "1.0.12",
+    "date": "2026-12-03",
+    "changes": [
+      {
+        "type": "New",
+        "text": "Inkwell PDF in My Apps, with its browser extension."
+      }
+    ]
+  },
+  {
+    "version": "1.0.11",
+    "date": "2026-11-30",
+    "changes": [
+      {
+        "type": "Removed",
+        "text": "Markd is no longer in My Apps."
+      }
+    ]
+  }
+]

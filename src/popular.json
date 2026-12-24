@@ -2,13 +2,13 @@
     "categories":  [
                        {
                            "id":  "apphub",
-                           "title":  "Apps from App Hub",
+                           "title":  "Apps from Reefora Hub",
                            "icon":  "starred-symbolic",
                            "apps":  [
                                         {
                                             "id":  "draco",
                                             "source":  "hub",
-                                            "name":  "Draco Download Manager",
+                                            "name":  "Reefora Fetch",
                                             "summary":  "Fast multi-connection download manager"
                                         },
                                         {
@@ -20,13 +20,13 @@
                                         {
                                             "id":  "meshdrop",
                                             "source":  "hub",
-                                            "name":  "MeshDrop",
+                                            "name":  "Reefora Drop",
                                             "summary":  "Send files between your PC and phones"
                                         },
                                         {
                                             "id":  "craft-suite",
                                             "source":  "hub",
-                                            "name":  "Craft Suite",
+                                            "name":  "Reefora Office",
                                             "summary":  "Word, Slide, Spreadsheet and Markd in one window"
                                         }
                                     ]

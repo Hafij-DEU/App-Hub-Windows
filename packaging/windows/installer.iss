@@ -9,10 +9,10 @@
 
 [Setup]
 AppId={{3E8B5C21-7A4D-4F0E-B6C9-2D1A8F5E7B43}
-AppName=App Hub
+AppName=Reefora Hub
 AppVersion={#AppVersion}
-AppVerName=App Hub {#AppVersion}
-UninstallDisplayName=App Hub
+AppVerName=Reefora Hub {#AppVersion}
+UninstallDisplayName=Reefora Hub
 AppPublisher=Md Hafijur Rahman
 AppPublisherURL=https://github.com/Hafij-DEU/App-Hub-Windows
 AppCopyright=© 2026 Md Hafijur Rahman
@@ -38,16 +38,31 @@ RestartApplications=no
 [Tasks]
 Name: "desktopicon"; Description: "Create a &desktop shortcut"; GroupDescription: "Shortcuts:"; Flags: unchecked
 
+; Shortcuts of the versions named App Hub: the renamed ones below replace them.
+[InstallDelete]
+Type: files; Name: "{group}\App Hub.lnk"
+Type: files; Name: "{group}\App Hub Updates.lnk"
+Type: files; Name: "{autodesktop}\App Hub.lnk"
+
 [Files]
 Source: "..\..\dist\App Hub\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion
 
 [Icons]
-Name: "{group}\App Hub"; Filename: "{app}\AppHub.exe"
-Name: "{group}\App Hub Updates"; Filename: "{app}\AppHub.exe"; Parameters: "--page updates"
-Name: "{autodesktop}\App Hub"; Filename: "{app}\AppHub.exe"; Tasks: desktopicon
+Name: "{group}\Reefora Hub"; Filename: "{app}\AppHub.exe"
+Name: "{group}\Reefora Hub Updates"; Filename: "{app}\AppHub.exe"; Parameters: "--page updates"
+Name: "{autodesktop}\Reefora Hub"; Filename: "{app}\AppHub.exe"; Tasks: desktopicon
+
+; The update check at sign-in, the name and icon of its notification, and the link behind it.
+[Registry]
+Root: HKLM; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "Reefora Hub"; ValueData: """{app}\AppHub.exe"" --login-check"; Flags: uninsdeletevalue
+Root: HKLM; Subkey: "Software\Classes\AppUserModelId\Reefora.Hub"; ValueType: string; ValueName: "DisplayName"; ValueData: "Reefora Hub"; Flags: uninsdeletekey
+Root: HKLM; Subkey: "Software\Classes\AppUserModelId\Reefora.Hub"; ValueType: string; ValueName: "IconUri"; ValueData: "{app}\_internal\icons\app-hub.png"
+Root: HKLM; Subkey: "Software\Classes\reefora-hub"; ValueType: string; ValueData: "URL:Reefora Hub"; Flags: uninsdeletekey
+Root: HKLM; Subkey: "Software\Classes\reefora-hub"; ValueType: string; ValueName: "URL Protocol"; ValueData: ""
+Root: HKLM; Subkey: "Software\Classes\reefora-hub\shell\open\command"; ValueType: string; ValueData: """{app}\AppHub.exe"" --page updates"
 
 [Run]
-Filename: "{app}\AppHub.exe"; Description: "Start App Hub"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\AppHub.exe"; Description: "Start Reefora Hub"; Flags: nowait postinstall skipifsilent
 ; App Hub updating itself passes /RELAUNCH, so it opens again after a silent update.
 Filename: "{app}\AppHub.exe"; Flags: nowait runasoriginaluser; Check: ShouldRelaunch
 

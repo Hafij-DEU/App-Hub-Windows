@@ -22,11 +22,10 @@ $unix = ($root -replace '\\', '/') -replace '^([A-Za-z]):', '/$1'
 & $bash -lc "cd '$unix' && python -m pip install --break-system-packages --upgrade pyinstaller pyinstaller-hooks-contrib"
 if ($LASTEXITCODE) { throw "pip install failed" }
 
-# 2. Tests, icon, and the frozen app: dist\App Hub\AppHub.exe + app-hub.exe
+# 2. Tests and the frozen app: dist\App Hub\AppHub.exe + app-hub.exe
+#    (data\app-hub.ico comes ready-made with the brand's icon files)
 & $bash -lc "cd '$unix' && python -m unittest discover -s tests"
 if ($LASTEXITCODE) { throw "tests failed" }
-& $bash -lc "cd '$unix' && python tools/make_ico.py"
-if ($LASTEXITCODE) { throw "icon failed" }
 & $bash -lc "cd '$unix' && python -m PyInstaller --noconfirm --distpath dist --workpath build/pyinstaller packaging/windows/app-hub.spec"
 if ($LASTEXITCODE) { throw "PyInstaller failed" }
 & "$root\dist\App Hub\app-hub.exe" --selftest

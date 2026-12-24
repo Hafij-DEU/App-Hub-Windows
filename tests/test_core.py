@@ -166,6 +166,13 @@ class Names(unittest.TestCase):
         self.assertFalse(core.compile_match(apps["craft-suite"]).search("Craftsman Studio"))
         self.assertTrue(core.compile_match(apps["app-hub"]).search("App Hub version 1.0.0"))
         self.assertFalse(core.compile_match(apps["app-hub"]).search("App Hub Helper Tools"))
+        # Installed copies are found under the former and the new name.
+        for app_id, former, name in (("app-hub", "App Hub", "Reefora Hub"), ("draco", "Draco Download Manager", "Reefora Fetch"),
+                                     ("inkwell-pdf", "Inkwell PDF", "Reefora PDF"), ("meshdrop", "MeshDrop", "Reefora Drop"),
+                                     ("craft-suite", "Craft Suite", "Reefora Office"), ("craft-word", "Word (Craft Apps)", "Reefora Writer")):
+            self.assertEqual(apps[app_id].name, name)
+            for shown in (former, name):
+                self.assertTrue(core.compile_match(apps[app_id]).search(f"{shown} version 1.0.0"), shown)
 
 
 class Ignore(unittest.TestCase):

@@ -1,5 +1,7 @@
 """Make data/app-hub.ico from src/icons/app-hub.png (PNG-compressed entries, Windows Vista+).
 
+Not part of the build: data/app-hub.ico comes ready-made with the brand's icon files.
+
     python tools/make_ico.py        (MSYS2 UCRT64 Python: needs GdkPixbuf to scale)
 """
 

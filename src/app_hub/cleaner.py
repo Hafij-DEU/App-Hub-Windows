@@ -97,7 +97,7 @@ def _is_empty_tree(path):
 def _keys_for(name):
     keys = {inventory.norm(name), inventory.norm(inventory.base_name(name))}
     first = re.split(r"[\s\-_]+", inventory.base_name(name).strip())[0] if name else ""
-    if len(first) >= 5:
+    if len(first) >= 5 and first.lower() != "reefora":   # the brand word belongs to every Reefora app
         keys.add(inventory.norm(first))
     return {k for k in keys if len(k) >= 4}
 
@@ -105,7 +105,8 @@ def _keys_for(name):
 def _installed_keys(apps):
     keys = set()
     for a in apps:
-        keys |= _keys_for(a.name)
+        for name in (a.name, *core.former_names(a.hub_id)):
+            keys |= _keys_for(name)
         if a.source:
             keys.add(inventory.norm(a.source))
         if a.location:
@@ -267,7 +268,7 @@ def scan(installed=None):
     groups.append(g)
 
     n, size = _old_entries(core.CACHE_DIR, 0)
-    g = Group("apphub", "App Hub downloads", "Installers App Hub downloaded and did not need any more.",
+    g = Group("apphub", "Reefora Hub downloads", "Installers Reefora Hub downloaded and did not need any more.",
               granular=False)
     if n:
         g.items = [Item(f"{n} item(s)", core.CACHE_DIR, size)]

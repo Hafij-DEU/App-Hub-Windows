@@ -122,8 +122,8 @@ def start_self_update(path, log=print):
     (/RELAUNCH, see packaging/windows/installer.iss); its own window shows the progress."""
     if installer_kind := detect(path):
         if installer_kind != "inno":
-            raise core.HubError(f"{os.path.basename(path)} is not App Hub's installer")
-    log("App Hub closes now, updates itself and opens again")
+            raise core.HubError(f"{os.path.basename(path)} is not Reefora Hub's installer")
+    log("Reefora Hub closes now, updates itself and opens again")
     handle = winsys.shell_execute(path, "/SILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /RELAUNCH",
                                   verb="open", show=1)
     winsys.close_handle(handle)
@@ -209,7 +209,7 @@ def install_portable(path, app_id, name, version, hint="", publisher="", log=pri
     uninstall = winsys.quote_args(winsys.launcher() + ["--remove-portable", app_id])
     with winreg.CreateKey(winreg.HKEY_CURRENT_USER, rf"{UNINSTALL_KEY}\AppHub_{app_id}") as k:
         for key, value in (("DisplayName", name), ("DisplayVersion", version or ""),
-                           ("Publisher", publisher or "App Hub (portable)"), ("InstallLocation", target),
+                           ("Publisher", publisher or "Reefora Hub (portable)"), ("InstallLocation", target),
                            ("DisplayIcon", exe), ("UninstallString", uninstall),
                            ("InstallDate", datetime.date.today().strftime("%Y%m%d")),
                            ("AppHubShortcut", lnk)):
@@ -227,7 +227,7 @@ def _lnk_name(name):
 def remove_portable(app_id, log=print):
     """Remove an app App Hub unpacked: folder (to the Recycle Bin), shortcut, Settings entry."""
     if not re.fullmatch(r"[A-Za-z0-9._-]+", app_id or ""):
-        raise core.HubError(f"not an App Hub portable app: {app_id}")
+        raise core.HubError(f"not a Reefora Hub portable app: {app_id}")
     key = rf"{UNINSTALL_KEY}\AppHub_{app_id}"
     try:
         with winreg.OpenKey(winreg.HKEY_CURRENT_USER, key) as k:

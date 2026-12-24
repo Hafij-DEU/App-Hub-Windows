@@ -15,7 +15,7 @@ import os
 import re
 from dataclasses import dataclass, field
 
-from . import cleaner, helper, inventory, winsys
+from . import cleaner, core, helper, inventory, winsys
 
 if winsys.IS_WIN:
     import winreg
@@ -55,6 +55,7 @@ class Target:
     ref: str = ""             # Uninstall registry entry, e.g. HKLM64\{GUID}
     family: str = ""          # Store package family
     force: bool = False       # the uninstaller did not finish: also its install folder and entry
+    former: list = field(default_factory=list)   # names the app had before, still used by its folders
 
     @classmethod
     def from_sysapp(cls, app):
@@ -62,18 +63,20 @@ class Target:
         exe = inventory.main_exe(entry) if entry else ""
         return cls(name=app.name, publisher=app.source, location=app.location or (entry.location if entry else ""),
                    exe=exe, ref=entry.ref if entry else "",
-                   family=app.extra.get("family", "") if isinstance(app.extra, dict) else "")
+                   family=app.extra.get("family", "") if isinstance(app.extra, dict) else "",
+                   former=core.former_names(app.hub_id))
 
     def keys(self):
         """(strong, weak) normalized names: full name, then a shorter form."""
-        strong = {inventory.norm(self.name), inventory.norm(inventory.base_name(self.name))}
+        strong = {inventory.norm(self.name), inventory.norm(inventory.base_name(self.name)),
+                  *(inventory.norm(n) for n in self.former)}
         if self.exe:
             strong.add(inventory.norm(os.path.splitext(os.path.basename(self.exe))[0]))
         if self.location:
             strong.add(inventory.norm(os.path.basename(os.path.normpath(self.location))))
         weak = set()
         first = re.split(r"[\s\-_.]+", inventory.base_name(self.name).strip())[0]
-        if len(first) >= 5:
+        if len(first) >= 5 and first.lower() != "reefora":   # the brand word belongs to every Reefora app
             weak.add(inventory.norm(first))
         strong = {k for k in strong if len(k) >= 4}
         return strong, {k for k in weak if len(k) >= 5} - strong
@@ -83,7 +86,8 @@ def _taken(installed):
     """Names, publishers and folders of apps that stay installed: never offered for removal."""
     taken, folders = set(), []
     for a in installed:
-        taken |= {inventory.norm(a.name), inventory.norm(inventory.base_name(a.name))}
+        taken |= {inventory.norm(a.name), inventory.norm(inventory.base_name(a.name)),
+                  *(inventory.norm(n) for n in core.former_names(a.hub_id))}
         if a.location:
             taken.add(inventory.norm(os.path.basename(os.path.normpath(a.location))))
             folders.append(os.path.normcase(os.path.abspath(a.location)).rstrip("\\"))

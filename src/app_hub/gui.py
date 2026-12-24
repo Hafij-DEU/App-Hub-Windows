@@ -17,12 +17,12 @@ gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk, Pango  # noqa: E402
 
 from . import (APP_ID, __version__, ai, cleaner, core, favorites, helper, history, installer,  # noqa: E402
-               discover, inventory, ipc, leftovers, library, updates, winget, winsys)
+               discover, inventory, ipc, leftovers, library, login_check, updates, whats_new, winget, winsys)
 
 ICON_DIR = os.path.join(core.LIB_DIR, "icons")
 FALLBACK_ICON = "application-x-executable-symbolic"
 CSS = """
-/* Theme colors only, so App Hub follows the Windows accent and light/dark setting. */
+/* Theme colors only, so Reefora Hub follows the Windows accent and light/dark setting. */
 .badge { font-size: 0.75em; font-weight: bold; padding: 2px 8px; border-radius: 999px;
          background: alpha(@accent_color, 0.15); color: @accent_color; }
 .log-view { font-family: Consolas, monospace; font-size: 0.9em; }
@@ -43,6 +43,8 @@ CSS = """
 .app-card-icon { -gtk-icon-shadow: 0 2px 6px alpha(black, 0.18); }
 .chip { font-size: 0.8em; font-weight: 600; padding: 3px 10px; border-radius: 999px;
         background: alpha(currentColor, 0.08); }
+.new-tag { font-size: 0.75em; font-weight: 800; padding: 3px 8px; border-radius: 999px;
+           background: #d32f2f; color: white; }
 .chip.ok { background: alpha(@success_color, 0.15); color: @success_color; }
 .chip.update { background: alpha(@accent_color, 0.18); color: @accent_color; }
 .chip.error { background: alpha(@error_color, 0.15); color: @error_color; }
@@ -555,8 +557,8 @@ class HubSection:
         if any(a.section == "self" for a in apps) and (self.win.busy or self.win.outside):
             # Updating App Hub closes it, and with it the helper that runs the install.
             self.win.alert("Wait for the install to finish",
-                           "App Hub closes while it updates itself, which would stop what is installing now. "
-                           "Update App Hub when the install bar is gone.")
+                           "Reefora Hub closes while it updates itself, which would stop what is installing now. "
+                           "Update Reefora Hub when the install bar is gone.")
             return
         running = [(a.name, a.entry.location) for a in apps if a.entry and a.section != "self"]
         self.win.ensure_closed(running, lambda close: self._install(apps, close))
@@ -659,7 +661,7 @@ class HomePage:
     def __init__(self, win):
         self.win = win
         catalog = core.load_catalog(include_library=False)
-        self.self_hub = HubSection(win, "App Hub", "This app · github.com/Hafij-DEU/App-Hub-Windows",
+        self.self_hub = HubSection(win, "Reefora Hub", "This app · github.com/Hafij-DEU/App-Hub-Windows",
                                    [a for a in catalog if a.section == "self"], wide=True)
         add_btn = Gtk.Button(valign=Gtk.Align.CENTER, tooltip_text="Add your own app from GitHub")
         add_btn.set_child(Adw.ButtonContent(icon_name="list-add-symbolic", label="Add App"))
@@ -929,7 +931,7 @@ class AddAppDialog(Adw.Dialog):
                 return
             for i, (full, name, summary) in enumerate(targets, 1):
                 if full.lower() in known:
-                    notes.append(f"{full}: already in App Hub")
+                    notes.append(f"{full}: already in Reefora Hub")
                     continue
                 _idle(self.set_status, f"Checking {full} ({i}/{len(targets)})…", True)
                 try:
@@ -961,9 +963,9 @@ class AddAppDialog(Adw.Dialog):
             self.results.add(row)
         self.add_all_btn.set_visible(len(items) > 1)
         n = len(items)
-        known = notes and all(note.endswith("already in App Hub") for note in notes)
+        known = notes and all(note.endswith("already in Reefora Hub") for note in notes)
         self.set_status(f"Found {n} app{'s' if n != 1 else ''} with a Windows release." if n
-                        else "These apps are already in App Hub." if known
+                        else "These apps are already in Reefora Hub." if known
                         else "No Windows release found.")
 
     def add(self, entries, rows):
@@ -1030,7 +1032,7 @@ class SysAppRow(Adw.ActionRow):
                                  lambda: page.win.confirm_uninstall(app))
         box.append(self.trash)
         self.add_suffix(box)
-        self.search_text = f"{app.name} {app.source} {app.winget_id}".lower()
+        self.search_text = f"{app.name} {app.hub_id} {app.source} {app.winget_id}".lower()
         self.sync()
 
     def sync(self):
@@ -1120,7 +1122,7 @@ class AppsPage:
         self.installed_group.add(self.status)
         self.removed_group = Adw.PreferencesGroup(
             title="Recently Uninstalled",
-            description=f"Apps removed in the last {history.KEEP_DAYS} days, by App Hub or anything else")
+            description=f"Apps removed in the last {history.KEEP_DAYS} days, by Reefora Hub or anything else")
         self.removed_group.set_visible(False)
         self.system_group = Adw.PreferencesGroup(
             title="System Updates", description="Runtimes and other packages winget can update")
@@ -1402,7 +1404,7 @@ class UninstallDialog(Adw.Dialog):
         options.add(self.restore)
         options.add(self.auto)
         note = Gtk.Label(wrap=True, xalign=0, css_classes=["dim-label", "caption"], label=(
-            "After the uninstaller finishes, App Hub scans for leftovers: folders go to the Recycle Bin and "
+            "After the uninstaller finishes, Reefora Hub scans for leftovers: folders go to the Recycle Bin and "
             f"registry keys are backed up to {helper.REG_BACKUPS} before they are deleted."))
         go = text_button("Uninstall", self.start, "destructive-action")
         go.add_css_class("pill")
@@ -1450,7 +1452,7 @@ class UninstallDialog(Adw.Dialog):
         admin, user = [["keep-going"]], [["keep-going"]]
         if restore:
             names = ", ".join(a.name for a in self.apps)[:120]
-            admin.append(["restore-point", f"App Hub: before uninstalling {names}"])
+            admin.append(["restore-point", f"Reefora Hub: before uninstalling {names}"])
         for app in self.apps:
             step, needs_admin = uninstall_step(app, force_admin=restore and app.channel == "desktop")
             steps = updates.close_step(app.name, app.location) if close and app.channel != "store" else []
@@ -1718,7 +1720,7 @@ class UpdateRow(Adw.ExpanderRow):
             scope = "for all users" if p.obj.machine else "for you"
             body = f"winget package {p.obj.winget_id} ({p.obj.winget_source or 'winget'}), installed {scope}"
             if isinstance(p.obj.extra, dict) and p.obj.extra.get("by_name"):
-                body += ("\n\nwinget did not recognise the installed copy; App Hub found this package by the "
+                body += ("\n\nwinget did not recognise the installed copy; Reefora Hub found this package by the "
                          "app's exact name. Updating installs the newest version over the old one.")
             link = ""
         lbl = Gtk.Label(label=body, xalign=0, wrap=True, selectable=True, margin_top=10,
@@ -1821,7 +1823,7 @@ class UpdatesPage:
         self.store_row.add_suffix(box)
         self.wu_group.add(self.store_row)
         # Apps with no update source App Hub can check (they update themselves or via Windows Update).
-        self.other_row = Adw.ExpanderRow(title="Apps App Hub cannot check",
+        self.other_row = Adw.ExpanderRow(title="Apps Reefora Hub cannot check",
                                          subtitle="They update themselves, or through Windows Update")
         self.other_row.add_prefix(Gtk.Image(icon_name="dialog-question-symbolic", pixel_size=24))
         self.other_row.set_visible(False)
@@ -2070,7 +2072,7 @@ class UpdatesPage:
             row.add_prefix(make_icon(a.icon, 28))
             self.other_children.append(row)
             self.other_row.add_row(row)
-        self.other_row.set_title(f"Apps App Hub cannot check ({len(other)})")
+        self.other_row.set_title(f"Apps Reefora Hub cannot check ({len(other)})")
         self.other_row.set_visible(bool(other))
         self.store_btn.set_sensitive(not self.win.busy)
 
@@ -2111,7 +2113,7 @@ class PickRow(Adw.ActionRow):
     def __init__(self, win, recipe, on_toggle=None, selected=False, latest="", icon=""):
         super().__init__(title=GLib.markup_escape_text(recipe.name))
         self.win, self.recipe, self.on_toggle = win, recipe, on_toggle
-        where = {"winget": "winget", "msstore": "Microsoft Store", "hub": "App Hub (GitHub)",
+        where = {"winget": "winget", "msstore": "Microsoft Store", "hub": "Reefora Hub (GitHub)",
                  "github": "GitHub", "web": "install it yourself"}.get(recipe.channel, recipe.channel)
         place = recipe.url.split("/")[2] if recipe.channel == "web" and "//" in recipe.url else recipe.id
         bits = [recipe.summary, f"{where} · {place}" + (f" · {latest}" if latest and latest != "Unknown" else "")]
@@ -2406,12 +2408,12 @@ class SetupDialog(Adw.Dialog):
         header.pack_end(save_btn)
         intro = Gtk.Label(wrap=True, xalign=0, css_classes=["dim-label"], label=(
             "Before you reinstall Windows: tick your apps and Save List (keep it on OneDrive or a USB stick). "
-            "On the new Windows: install App Hub, Open List, and Install Selected installs them all with one "
+            "On the new Windows: install Reefora Hub, Open List, and Install Selected installs them all with one "
             "administrator prompt. Lists are UniGetUI bundles, so UniGetUI opens them too."))
         self.list_group = Adw.PreferencesGroup(title="From your list")
         self.list_group.set_visible(False)
         self.mine_group = Adw.PreferencesGroup(title="Apps on this PC",
-                                               description="Installed apps App Hub can install again")
+                                               description="Installed apps Reefora Hub can install again")
         self.popular_group = Adw.PreferencesGroup(title="Popular apps")
         for title, icon, recipes in discover.popular():
             exp = Adw.ExpanderRow(title=title)
@@ -2817,7 +2819,7 @@ class Window(Adw.ApplicationWindow):
         self.all_system_upgrades = list(rows)
 
     def __init__(self, application):
-        super().__init__(application=application, title="App Hub", default_width=1040, default_height=740)
+        super().__init__(application=application, title="Reefora Hub", default_width=1040, default_height=740)
         self.busy = False
         self.installed = {}          # inventory key -> SysApp
         self.inventory_loaded = False
@@ -2839,7 +2841,8 @@ class Window(Adw.ApplicationWindow):
         menu.append("Update Everything…", "win.update-everything")
         menu.append("Activity Log", "win.log")
         menu.append("Preferences", "win.preferences")
-        menu.append("About App Hub", "app.about")
+        menu.append("What's New", "app.whats-new")
+        menu.append("About Reefora Hub", "app.about")
         header.pack_end(Gtk.MenuButton(icon_name="open-menu-symbolic", menu_model=menu))
         self.busy_spinner = Gtk.Spinner(visible=False, tooltip_text="Working…")
         header.pack_end(self.busy_spinner)
@@ -2987,6 +2990,18 @@ class Window(Adw.ApplicationWindow):
         tok_link.connect("activated", lambda *_: open_uri("https://github.com/settings/personal-access-tokens/new"))
         gh.add(tok_link)
         page.add(gh)
+        news = Adw.PreferencesGroup(title="Updates")
+        at_login = Adw.SwitchRow(title="Check for updates when I sign in",
+                                 subtitle="Shows a notification when apps have updates; nothing keeps running",
+                                 active=login_check.enabled())
+        news.add(at_login)
+        page.add(news)
+
+        def on_login_check(*_):
+            data = ai.load_settings()
+            data[login_check.SETTING] = at_login.get_active()
+            ai.save_settings(data)
+        at_login.connect("notify::active", on_login_check)
         inst = Adw.PreferencesGroup(
             title="Installing",
             description="Installs and updates never ask questions. While one runs, the bar under the "
@@ -3138,7 +3153,7 @@ class Window(Adw.ApplicationWindow):
             dialog = Adw.AlertDialog(
                 heading=f"Close {names}?",
                 body=f"{names} {'is' if len(running) == 1 else 'are'} running and must be closed first. "
-                     "App Hub asks it to close, and ends it if it does not. Save your work in it first.")
+                     "Reefora Hub asks it to close, and ends it if it does not. Save your work in it first.")
             dialog.add_response("cancel", "Cancel")
             dialog.add_response("close", "Close and Continue")
             dialog.set_response_appearance("close", Adw.ResponseAppearance.DESTRUCTIVE)
@@ -3259,7 +3274,7 @@ class Window(Adw.ApplicationWindow):
                    f"{lines}\n\nThe installer finished without an error, but Windows still sees the old version, so "
                    "the same update would be offered again and again. That is a fault in the package: its installer "
                    "reports the old version, or winget's entry for the new version points to the old installer. "
-                   "App Hub hides this update until a newer version comes out; "
+                   "Reefora Hub hides this update until a newer version comes out; "
                    "Updates ▸ Ignored Updates ▸ Allow shows it again.")
 
     def find_installed(self, recipe):
@@ -3404,7 +3419,7 @@ class Window(Adw.ApplicationWindow):
             more = f" and {len(outside) - 1} more" if len(outside) > 1 else ""
             when = GLib.DateTime.new_from_unix_local(int(started)).format("%-I:%M %p")
             self.install_bar.show(f"Installing {self.package_name(pkg)} {version}{more}",
-                                  f"Started {when} by winget outside App Hub · the list refreshes when it finishes")
+                                  f"Started {when} by winget outside Reefora Hub · the list refreshes when it finishes")
         elif self.outside:
             self.install_bar.hide()
             names = ", ".join(self.package_name(p) for p, _v, _t in self.outside)
@@ -3424,7 +3439,7 @@ class Window(Adw.ApplicationWindow):
         self.followed = {"job": job, "pos": 0, "pending": ""}
         self.job_quiet = bool(job.get("quiet"))
         self.set_busy(True)
-        self.log("== Following an install that a closed App Hub window started")
+        self.log("== Following an install that a closed Reefora Hub window started")
         self.install_bar.show("Finishing an earlier install", "Reading where it is…", controls=True, quiet=self.job_quiet)
         self.follow_step()
 
@@ -3657,12 +3672,53 @@ PAGES = {"updates": "updates", "my-apps": "home", "library": "library",
          "all-apps": "apps", "ai": "ai", "install": "ai", "cleaner": "cleaner"}
 
 
+class WhatsNewDialog(Adw.Dialog):
+    """The last releases, one card each; the latest is open, older ones open with a click."""
+
+    def __init__(self):
+        super().__init__(title="What's New", content_width=560, content_height=620)
+        view = Adw.ToolbarView()
+        view.add_top_bar(Adw.HeaderBar())
+        cards = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14, margin_top=12, margin_bottom=24,
+                        margin_start=18, margin_end=18)
+        tags = whats_new.tags_new()
+        for i, release in enumerate(whats_new.releases()):
+            card = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE)
+            card.add_css_class("boxed-list")
+            head = Adw.ExpanderRow(title=f"Version {release['version']}", subtitle=release["date"], expanded=i == 0)
+            for change in release["changes"]:
+                head.add_row(self.change_row(change, tags and i == 0))
+            card.append(head)
+            cards.append(card)
+        view.set_content(Gtk.ScrolledWindow(child=cards, vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER))
+        self.set_child(view)
+
+    @staticmethod
+    def change_row(change, new):
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, margin_top=10, margin_bottom=10,
+                      margin_start=14, margin_end=14)
+        labels = Gtk.Box(spacing=6)
+        kind = Gtk.Label(label=change["type"])
+        kind.add_css_class("chip")
+        labels.append(kind)
+        if new:
+            tag = Gtk.Label(label="NEW")
+            tag.add_css_class("new-tag")
+            labels.append(tag)
+        box.append(labels)
+        box.append(Gtk.Label(label=change["text"], xalign=0, wrap=True))
+        return Gtk.ListBoxRow(child=box, activatable=False)
+
+
 class Application(Adw.Application):
     def __init__(self):
         super().__init__(application_id=APP_ID, flags=Gio.ApplicationFlags.NON_UNIQUE)
         about = Gio.SimpleAction.new("about", None)
         about.connect("activate", self.on_about)
         self.add_action(about)
+        news = Gio.SimpleAction.new("whats-new", None)
+        news.connect("activate", self.on_whats_new)
+        self.add_action(news)
         self.start_page, self.start_file = None, ""
         self.theme_state = None
 
@@ -3719,10 +3775,15 @@ class Application(Adw.Application):
         if self.start_file:
             path, self.start_file = self.start_file, ""
             GLib.idle_add(lambda: win.open_file(path) and False)
+        elif not os.environ.get("APP_HUB_SNAPSHOT") and whats_new.first_start():
+            self.on_whats_new()
+
+    def on_whats_new(self, *_):
+        WhatsNewDialog().present(self.get_active_window())
 
     def on_about(self, *_):
         about = Adw.AboutDialog(
-            application_name="App Hub", application_icon="", version=__version__,
+            application_name="Reefora Hub", application_icon="", version=__version__,
             developer_name="Md. Hafijur Rahman", website="https://github.com/Hafij-DEU/App-Hub-Windows",
             comments="Install, update and uninstall apps on Windows: GitHub releases, winget and the "
                      "Microsoft Store, find install methods with AI and clean up leftovers.\n\n"

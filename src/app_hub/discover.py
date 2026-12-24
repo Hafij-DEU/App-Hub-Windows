@@ -65,8 +65,8 @@ def to_bundle(recipes, versions=None):
             others.append({"Id": r.id, "Name": r.name, "Version": versions.get(r.key, ""),
                            "Source": "Install yourself", "Url": r.url})
     return {"export_version": 3, "packages": packages,
-            "incompatible_packages_info": "Apps App Hub installs from their GitHub releases "
-                                          "(open this list in App Hub to install them).",
+            "incompatible_packages_info": "Apps Reefora Hub installs from their GitHub releases "
+                                          "(open this list in Reefora Hub to install them).",
             "incompatible_packages": others}
 
 

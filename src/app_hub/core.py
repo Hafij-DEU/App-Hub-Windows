@@ -88,6 +88,8 @@ class App:
     icon: str = ""                                 # icon file (Library apps)
     owner: str = ""                                # Library group; "" = My Apps
     section: str = ""                              # "self" = App Hub itself, "mine" = added to My Apps
+    former_names: list = field(default_factory=list)
+    # Names the app had before: still found by the command line, the search and the cleaner
     browser_extensions: list = field(default_factory=list)
     # [{"pattern": regex, "folder": "Name/chrome"}]: release .zip files unpacked into Documents
     release: Release | None = None
@@ -166,6 +168,11 @@ def load_catalog(include_library=True):
     return apps
 
 
+def former_names(hub_id):
+    """Names a catalog app had before; its folders and registry keys may still carry them."""
+    return next((a.former_names for a in load_catalog() if a.id == hub_id), []) if hub_id else []
+
+
 def compile_match(app):
     """Regex that recognises the app's name in Settings ▸ Apps."""
     pattern = app.match or r"^" + re.escape(app.name) + r"(\s|$|\()"
@@ -207,11 +214,12 @@ def is_admin():
 
 
 def find_apps(apps, names):
-    """Match CLI names against id or name (case-insensitive)."""
+    """Match CLI names against id, name or former name (case-insensitive)."""
     found, missing = [], []
     for name in names:
         key = name.lower()
-        match = next((a for a in apps if key in (a.id, a.package, a.name.lower())), None)
+        match = next((a for a in apps if key in (
+            a.id, a.package, a.name.lower(), *(n.lower() for n in a.former_names))), None)
         (found if match else missing).append(match or name)
     if missing:
         raise HubError("unknown app: " + ", ".join(missing)
@@ -498,7 +506,7 @@ def own_names(app):
     "androiddesk", "android-desk", ...), so a word in it such as "android" does not
     mark its Windows installer as a file for another platform."""
     out = set()
-    for n in (app.id, app.name):
+    for n in (app.id, app.name, *app.former_names):
         n = (n or "").lower().strip()
         if n:
             out |= {n, n.replace(" ", ""), n.replace(" ", "-"), n.replace(" ", "_"), n.replace(" ", ".")}

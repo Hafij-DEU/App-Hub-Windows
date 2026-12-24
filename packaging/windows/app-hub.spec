@@ -15,13 +15,13 @@ GI_CONFIG = {"gi": {"module-versions": {"Gtk": "4.0", "Gdk": "4.0", "Gsk": "4.0"
 a = Analysis(  # noqa: F821
     [str(ROOT / "bin" / "app-hub.pyw")],
     pathex=[str(SRC)],
-    datas=[(str(SRC / "catalog.json"), "."), (str(SRC / "library-default.json"), "."), (str(SRC / "popular.json"), "."),
+    datas=[(str(SRC / "catalog.json"), "."), (str(SRC / "library-default.json"), "."), (str(SRC / "popular.json"), "."), (str(SRC / "changelog.json"), "."),
            (str(SRC / "icons"), "icons")],
     hiddenimports=["gi.repository.Adw", "gi.repository.Gtk", "gi.repository.Gdk", "gi.repository.Gsk",
                    "gi.repository.Graphene", "gi.repository.GdkPixbuf", "gi.repository.Pango", "winreg",
                    *[f"app_hub.{m}" for m in ("ai", "cleaner", "cli", "core", "discover", "favorites", "gui", "helper",
                                               "history", "installer", "inventory", "ipc", "leftovers", "library",
-                                              "updates", "winget", "winsys")]],
+                                              "updates", "whats_new", "winget", "winsys")]],
     hooksconfig=GI_CONFIG,
     excludes=["tkinter", "unittest", "pydoc"],
 )

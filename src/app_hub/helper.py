@@ -329,7 +329,7 @@ def run_step(step, log, elevated):
     if kind == "install":
         _, itype, path, label = step
         if not (_inside(path, core.CACHE_DIR) and os.path.isfile(path)):
-            raise StepError(f"refusing to run {path}: not an App Hub download")
+            raise StepError(f"refusing to run {path}: not a Reefora Hub download")
         log(f"Installing {label} ({installer.KINDS.get(itype, itype)})")
         rc, _ = core.run_command(installer.silent_command(itype, path, _Control.quiet), log, on_start=_started)
         if rc in (3010, 1641):
@@ -415,7 +415,7 @@ def run_step(step, log, elevated):
         _, folder, days = step
         allowed = user_clean_folders() + (sum(CLEAN_TARGETS.values(), []) if elevated else [])
         if not any(_same(folder, a) for a in allowed):
-            raise StepError(f"not a folder App Hub cleans: {folder}")
+            raise StepError(f"not a folder Reefora Hub cleans: {folder}")
         return _delete_old(folder, int(days), log)
 
     if kind == "clean":

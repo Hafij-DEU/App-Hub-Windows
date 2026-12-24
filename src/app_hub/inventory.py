@@ -22,7 +22,7 @@ UNINSTALL = r"Software\Microsoft\Windows\CurrentVersion\Uninstall"
 PORTABLE_PREFIX = "AppHub_"
 # Never offered for removal: Windows itself, the package manager, App Hub.
 PROTECTED_NAMES = re.compile(
-    r"^(App Hub|App Installer|Microsoft Edge( WebView2 Runtime)?|Windows .*Runtime|Microsoft Store|"
+    r"^(App Hub|Reefora Hub|App Installer|Microsoft Edge( WebView2 Runtime)?|Windows .*Runtime|Microsoft Store|"
     r"Microsoft Update Health Tools|Windows PC Health Check|Update for Windows.*)$", re.IGNORECASE)
 PROTECTED_STORE = re.compile(r"^(Microsoft\.(DesktopAppInstaller|WindowsStore|StorePurchaseApp|"
                              r"SecHealthUI|Windows\.ShellExperienceHost|WindowsTerminal))_", re.IGNORECASE)
@@ -287,7 +287,7 @@ def list_desktop(catalog, with_icons=True):
         if e.no_remove or not e.uninstall:
             app.protected = "Windows says this app cannot be removed here"
         elif PROTECTED_NAMES.match(app.name) or PROTECTED_NAMES.match(e.name):
-            app.protected = "Part of Windows or App Hub"
+            app.protected = "Part of Windows or Reefora Hub"
         for a, rx in hub:
             if rx.search(e.name) or (a.uninstall_key and a.uninstall_key.lower() == e.key.lower()):
                 app.hub_id = a.id

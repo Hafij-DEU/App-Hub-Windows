@@ -220,7 +220,7 @@ def run(pending, log, system=False, progress=None, cancel=None, system_rows=(), 
         if app.section != "self":
             continue
         if winget.installs_running():
-            emit("App Hub's own update waits: winget is still installing something (update it from its card later)")
+            emit("Reefora Hub's own update waits: winget is still installing something (update it from its card later)")
         else:
             installer.start_self_update(path, emit)
     return (1 if (rc or failed) else 0), "\n".join(lines)

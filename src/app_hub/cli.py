@@ -233,7 +233,7 @@ def _selftest():
             _out(f"  FAIL  {name}")
             traceback.print_exc()
 
-    _out(f"App Hub {__version__} selftest (frozen={winsys.FROZEN}, lib={core.LIB_DIR})")
+    _out(f"Reefora Hub {__version__} selftest (frozen={winsys.FROZEN}, lib={core.LIB_DIR})")
     check("catalog", lambda: f"{len(core.load_catalog())} apps")
     check("machine", lambda: f"{winsys.windows_version()}, {winsys.machine_arch()}")
     check("registry", lambda: f"{len(__import__('app_hub.inventory', fromlist=['x']).read_arp())} entries")
@@ -265,6 +265,9 @@ def main(argv=None):
         except core.HubError as e:
             _out(str(e))
             return 1
+    if argv == ["--login-check"]:
+        from . import login_check
+        return login_check.run()
     if argv[:1] == ["--selftest"]:
         return _selftest()
     if argv[:1] == ["--version"]:
@@ -272,7 +275,7 @@ def main(argv=None):
         return 0
 
     if argv and argv[0] in COMMANDS:
-        ap = argparse.ArgumentParser(prog="app-hub", description="App Hub for Windows")
+        ap = argparse.ArgumentParser(prog="app-hub", description="Reefora Hub for Windows")
         sub = ap.add_subparsers(dest="cmd", required=True)
         p = sub.add_parser("list")
         p.add_argument("--json", action="store_true")
@@ -309,7 +312,7 @@ def main(argv=None):
             _out(f"app-hub: {e}")
             return 1
 
-    ap = argparse.ArgumentParser(prog="app-hub", description="App Hub for Windows",
+    ap = argparse.ArgumentParser(prog="app-hub", description="Reefora Hub for Windows",
                                  epilog="Commands: " + ", ".join(sorted(COMMANDS)))
     ap.add_argument("--page", choices=PAGES, help="open this page")
     ap.add_argument("file", nargs="?", help="an .exe, .msi or .zip to install")
