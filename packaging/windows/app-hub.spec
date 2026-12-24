@@ -19,7 +19,7 @@ a = Analysis(  # noqa: F821
            (str(SRC / "icons"), "icons")],
     hiddenimports=["gi.repository.Adw", "gi.repository.Gtk", "gi.repository.Gdk", "gi.repository.Gsk",
                    "gi.repository.Graphene", "gi.repository.GdkPixbuf", "gi.repository.Pango", "winreg",
-                   *[f"app_hub.{m}" for m in ("ai", "cleaner", "cli", "core", "discover", "favorites", "gui", "helper",
+                   *[f"app_hub.{m}" for m in ("ai", "cleaner", "cli", "core", "device_count", "discover", "favorites", "gui", "helper",
                                               "history", "installer", "inventory", "ipc", "leftovers", "library",
                                               "updates", "whats_new", "winget", "winsys")]],
     hooksconfig=GI_CONFIG,

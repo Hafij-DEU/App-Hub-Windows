@@ -57,15 +57,6 @@
       "uninstall_key": "{D7A2C5E9-8B14-4A36-A1F0-5C9E3B7D2A68}_is1"
     },
     {
-      "id": "craft-suite",
-      "name": "Reefora Office",
-      "former_names": ["Craft Suite"],
-      "summary": "Word, Slide, Spreadsheet and Markd in one window",
-      "repo": "Hafij-BGE/software",
-      "asset_pattern": "(?i)craft-suite",
-      "match": "^(Craft[ -]?Suite|Reefora Office(\\s|$))"
-    },
-    {
       "id": "draco",
       "name": "Reefora Fetch",
       "former_names": ["Draco Download Manager"],

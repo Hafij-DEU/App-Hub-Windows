@@ -16,8 +16,11 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk, Pango  # noqa: E402
 
-from . import (APP_ID, __version__, ai, cleaner, core, favorites, helper, history, installer,  # noqa: E402
+from . import (APP_ID, __version__, ai, cleaner, core, device_count, favorites, helper, history, installer,  # noqa: E402
                discover, inventory, ipc, leftovers, library, login_check, updates, whats_new, winget, winsys)
+
+# When this device was counted last, and whether it may be counted.
+COUNT_FILE = os.path.join(os.path.dirname(core.SETTINGS), "device-count.json")
 
 ICON_DIR = os.path.join(core.LIB_DIR, "icons")
 FALLBACK_ICON = "application-x-executable-symbolic"
@@ -2975,8 +2978,8 @@ class Window(Adw.ApplicationWindow):
         page.add(group)
         gh = Adw.PreferencesGroup(
             title="GitHub",
-            description="Without sign-in GitHub answers 60 update checks per hour per network; "
-                        "signed in it answers 5000. The token needs no permissions.")
+            description="Optional. My Apps and the Library check for updates without it. A sign-in "
+                        "raises GitHub's limit of 60 checks per hour for other GitHub apps that you add.")
         gh_login = Adw.SwitchRow(title="Use my GitHub CLI login",
                                  subtitle="Takes the token from “gh auth login” when gh is installed",
                                  active=settings.get("use_gh_login", True))
@@ -2996,6 +2999,12 @@ class Window(Adw.ApplicationWindow):
                                  active=login_check.enabled())
         news.add(at_login)
         page.add(news)
+        privacy = Adw.PreferencesGroup(title="Privacy")
+        counted = Adw.SwitchRow(title=device_count.SETTING, subtitle=device_count.SETTING_HINT,
+                                active=device_count.enabled(COUNT_FILE))
+        counted.connect("notify::active", lambda r, _p: device_count.set_enabled(COUNT_FILE, r.get_active()))
+        privacy.add(counted)
+        page.add(privacy)
 
         def on_login_check(*_):
             data = ai.load_settings()
@@ -3766,6 +3775,8 @@ class Application(Adw.Application):
         if msg.get("file"):
             win.open_file(msg["file"])
 
+    counting = False
+
     def do_activate(self):
         win = self.window()
         if self.start_page:
@@ -3777,6 +3788,9 @@ class Application(Adw.Application):
             GLib.idle_add(lambda: win.open_file(path) and False)
         elif not os.environ.get("APP_HUB_SNAPSHOT") and whats_new.first_start():
             self.on_whats_new()
+        if not self.counting and not os.environ.get("APP_HUB_SNAPSHOT"):
+            self.counting = True
+            device_count.start("reefora-hub", __version__, COUNT_FILE)
 
     def on_whats_new(self, *_):
         WhatsNewDialog().present(self.get_active_window())

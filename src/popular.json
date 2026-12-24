@@ -22,12 +22,6 @@
                                             "source":  "hub",
                                             "name":  "Reefora Drop",
                                             "summary":  "Send files between your PC and phones"
-                                        },
-                                        {
-                                            "id":  "craft-suite",
-                                            "source":  "hub",
-                                            "name":  "Reefora Office",
-                                            "summary":  "Word, Slide, Spreadsheet and Markd in one window"
                                         }
                                     ]
                        },

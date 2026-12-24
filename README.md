@@ -30,7 +30,7 @@ same window, tabs and cards, built on Windows' own ways of installing software.
 
 | | |
 |---|---|
-| **My Apps** | App cards with icon, status and one button: installs and updates apps straight from their latest GitHub release (Reefora Office, Reefora Fetch, Extendo, Reefora Drop, ShiftFix). Only apps with a Windows build are shown. |
+| **My Apps** | App cards with icon, status and one button: installs and updates apps straight from their latest GitHub release (Reefora Fetch, Extendo, Reefora Drop, ShiftFix). Only apps with a Windows build are shown. |
 | **Updates** | Checks GitHub and winget, and lists every pending update with old → new version and release notes. Update one app, or everything at once, with a live download bar for winget updates too. Also shows whether Windows Update has updates waiting. While anything installs, a bar under the header names the app and step, with **Stop** and **Show Installer**; it also picks up an install that a closed Reefora Hub window or winget outside Reefora Hub started. Installers show their own progress window unless **Preferences ▸ Silent installs** is on. The list re-checks GitHub every 15 minutes while Reefora Hub stays open. If an update installs without an error but the app still reports its old version (a fault in the package: its installer, or winget's entry for it), Reefora Hub hides that update under **Ignored Updates** with a note, instead of offering it again and again. |
 | **Library** | Any GitHub project with Windows releases (`.exe`, `.msi` or a portable `.zip`), as cards grouped by owner. Starts with 13 creative apps from [storytold](https://github.com/storytold). Add more by link, by account, or by name with AI. |
 | **All Apps** | Every installed app, as Settings ▸ Apps lists them, plus Microsoft Store apps and portable apps, with their real icons. Update, open, open the install folder, star or uninstall each one. **Recently Uninstalled** brings back anything removed in the last 60 days, by any tool. |
@@ -68,9 +68,12 @@ Requires Windows 10 1809 or newer (made for Windows 11), x64 or ARM64 (x64 build
 
 ## Setup tips
 
-**GitHub sign-in (recommended).** Without it, GitHub allows only 60 update checks per hour per
-network. Reefora Hub uses your GitHub CLI login (`gh auth login`) automatically, or a token saved in
-**Menu ▸ Preferences** (it needs no permissions); either raises the limit to 5000.
+**GitHub sign-in (optional).** Update checks for My Apps and the Library go through the developer's
+server, which keeps GitHub's answers for ten minutes and stores nothing about you; the files come from
+GitHub itself. Other GitHub apps that you add are checked at GitHub directly, which allows 60 checks per
+hour per network. Your GitHub CLI login (`gh auth login`) or a token saved in **Menu ▸ Preferences** (it
+needs no permissions) raises that to 5000, and then every check goes to GitHub directly. When neither can
+be reached, Reefora Hub shows its last answer and says so.
 
 **AI Install.** Add a free Gemini API key in **Menu ▸ Preferences**
 ([get one here](https://aistudio.google.com/apikey)), or set `GEMINI_API_KEY`.
@@ -158,6 +161,12 @@ lists the My Apps apps and `src/library-default.json` the default Library.
 
 The Library's default app icons come from the [storytold](https://github.com/storytold)
 repositories and are used under the Apache License 2.0.
+
+## Privacy
+
+Once a day the app tells the developer that one more device uses it: the app's version, the system and a
+code that changes every month. No name, file or address is stored, and nothing is sent on the first day.
+**Preferences › Privacy › Count this device** turns it off.
 
 ## License
 
