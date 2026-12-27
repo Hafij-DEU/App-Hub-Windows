@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.2.2",
+    "date": "2026-12-27",
+    "changes": [
+      {
+        "type": "Improved",
+        "text": "Reefora Drop is ready for its new file names: its browser extension is found under the old and the new name."
+      }
+    ]
+  },
+  {
     "version": "1.2.1",
     "date": "2026-12-27",
     "changes": [
