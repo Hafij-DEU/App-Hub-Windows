@@ -21,6 +21,8 @@ and the Microsoft Store, with an IObit-style uninstaller and a single administra
 
 <img src="docs/screenshots/my-apps.png" width="820" alt="Reefora Hub showing My Apps">
 
+<sub>The pictures show the same window on Ubuntu.</sub>
+
 </div>
 
 The Windows version of [Reefora Hub for Ubuntu](https://github.com/Hafij-DEU/Application-hub): the
@@ -52,8 +54,8 @@ And more:
 - ⭐ **Favorites.** Star apps, then install them all on a new PC with one click.
 - 🎨 **Native look.** GTK 4 and libadwaita, following the Windows light/dark setting and accent colour.
 
-<p align="center"><img src="docs/screenshots/library.png" width="700" alt="Library page"><br>
-<b>Library</b>: GitHub projects with Windows releases</p>
+<p align="center"><img src="docs/screenshots/updates.png" width="700" alt="Updates page"><br>
+<b>Updates</b>: every pending update, one by one or all at once</p>
 
 ## Install
 
@@ -157,7 +159,7 @@ front end, `core.py` the GitHub logic, `inventory.py` lists installed apps, `ins
 installers, `helper.py` the elevated plan runner and `winsys.py` the Windows calls. `src/catalog.json`
 lists the My Apps apps and `src/library-default.json` the default Library.
 
-`APP_HUB_SNAPSHOT=folder` saves every tab as a PNG and quits (used for the screenshots above).
+`APP_HUB_SNAPSHOT=folder` saves every tab as a PNG and quits (for screenshots).
 
 ## Credits
 
