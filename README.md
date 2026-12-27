@@ -61,7 +61,8 @@ Download `AppHubSetup-<version>.exe` from the
 [latest release](https://github.com/Hafij-DEU/App-Hub-Windows/releases/latest) and run it.
 SmartScreen may warn because the app isn't code-signed: **More info → Run anyway**.
 The installer asks for administrator permission once and installs Reefora Hub for all users. From then
-on, Reefora Hub updates itself from its own card at the top of My Apps.
+on, a pop-up tells you when a new version is out, and Reefora Hub updates itself when you press **Update**
+(also on its own card at the top of My Apps). **Preferences ▸ Updates** turns the pop-up off.
 
 Requires Windows 10 1809 or newer (made for Windows 11), x64 or ARM64 (x64 build).
 **winget** ("App Installer", included in Windows 11) adds updates for all your other apps.
@@ -130,6 +131,7 @@ what disappeared since, whatever removed it.
 |---|---|
 | `%APPDATA%\App Hub\settings.json` | Gemini key and model, GitHub token, theme |
 | `%APPDATA%\App Hub\whats-new.json` | The version whose What's New was shown last |
+| `%APPDATA%\App Hub\update-offer.json` | When the update pop-up was shown last, and a version you skipped |
 | `%APPDATA%\App Hub\library.json` | Apps you added, and default Library apps you removed |
 | `%LOCALAPPDATA%\App Hub\` | Favorites, uninstall history, icon cache |
 | `%LOCALAPPDATA%\App Hub\cache\` | GitHub answers and downloaded installers |

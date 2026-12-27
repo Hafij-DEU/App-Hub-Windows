@@ -21,7 +21,7 @@ a = Analysis(  # noqa: F821
                    "gi.repository.Graphene", "gi.repository.GdkPixbuf", "gi.repository.Pango", "winreg",
                    *[f"app_hub.{m}" for m in ("ai", "cleaner", "cli", "core", "device_count", "discover", "favorites", "gui", "helper",
                                               "history", "installer", "inventory", "ipc", "leftovers", "library",
-                                              "updates", "whats_new", "winget", "winsys")]],
+                                              "update_offer", "updates", "whats_new", "winget", "winsys")]],
     hooksconfig=GI_CONFIG,
     excludes=["tkinter", "unittest", "pydoc"],
 )

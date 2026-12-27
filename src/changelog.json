@@ -1,5 +1,19 @@
 [
   {
+    "version": "1.2.1",
+    "date": "2026-12-27",
+    "changes": [
+      {
+        "type": "New",
+        "text": "A pop-up tells you when a new version is out and installs it when you press Update. You can skip a version, or turn the pop-up off in Preferences."
+      },
+      {
+        "type": "New",
+        "text": "Preferences has a Check Now button that looks for a new Reefora Hub."
+      }
+    ]
+  },
+  {
     "version": "1.2.0",
     "date": "2026-12-24",
     "changes": [

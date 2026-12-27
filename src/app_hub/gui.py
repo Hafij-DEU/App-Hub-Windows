@@ -17,7 +17,8 @@ gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk, Pango  # noqa: E402
 
 from . import (APP_ID, __version__, ai, cleaner, core, device_count, favorites, helper, history, installer,  # noqa: E402
-               discover, inventory, ipc, leftovers, library, login_check, updates, whats_new, winget, winsys)
+               discover, inventory, ipc, leftovers, library, login_check, update_offer, updates, whats_new,
+               winget, winsys)
 
 # When this device was counted last, and whether it may be counted.
 COUNT_FILE = os.path.join(os.path.dirname(core.SETTINGS), "device-count.json")
@@ -544,7 +545,59 @@ class HubSection:
         for app in self.apps:
             app.release, app.error = None, ""
         self.sync()
-        _thread(core.check_all, self.apps, lambda app: _idle(self.sync))
+
+        def check():
+            core.check_all(self.apps, lambda app: _idle(self.sync))
+            _idle(self.offer_own_update)
+        _thread(check)
+
+    def offer_own_update(self, asked=False):
+        """The pop-up for a new Reefora Hub: by itself once a day, or `asked` for with Check Now."""
+        own = next((a for a in self.apps if a.section == "self" and a.update_available), None)
+        if own is None or not asked and (self.win.busy or not update_offer.enabled()
+                                         or os.environ.get("APP_HUB_SNAPSHOT")):
+            return
+        if self.win.get_visible_dialog() and not asked:     # What's New or another dialog is open: after it
+            if not self.offer_waits:
+                self.offer_waits = True
+                GLib.timeout_add_seconds(2, self.offer_after_dialog)
+            return
+        release = own.release
+        version = release.version
+        if not asked and not update_offer.wanted(version):
+            return
+        direct = update_offer.can_install(own)
+        dialog = Adw.AlertDialog(heading=f"Reefora Hub {version} is available",
+                                 body="\n\n".join([f"You have {__version__}.",
+                                                   *("•  " + n for n in update_offer.notes(release.notes))]))
+        dialog.add_response("skip", "Skip This Version")
+        dialog.add_response("later", "Later")
+        dialog.add_response("update", "Update" if direct else "Open Download Page")
+        dialog.set_close_response("later")
+        dialog.set_default_response("update")
+        dialog.set_response_appearance("update", Adw.ResponseAppearance.SUGGESTED)
+
+        def answer(_dialog, response):
+            if response == "skip":
+                update_offer.skip(version)
+            elif response == "update":
+                own.release = release        # the version shown, also when a check runs meanwhile
+                if direct:
+                    self.win.show_page("home")      # its card shows the download
+                    self.install([own])
+                else:
+                    open_uri(update_offer.page(own))
+        dialog.connect("response", answer)
+        dialog.present(self.win)
+
+    offer_waits = False
+
+    def offer_after_dialog(self):
+        if self.win.get_visible_dialog():
+            return True
+        self.offer_waits = False
+        self.offer_own_update()
+        return False
 
     def sync(self):
         for row in self.rows.values():
@@ -2998,7 +3051,43 @@ class Window(Adw.ApplicationWindow):
                                  subtitle="Shows a notification when apps have updates; nothing keeps running",
                                  active=login_check.enabled())
         news.add(at_login)
+        own_updates = Adw.SwitchRow(title="Check for new versions",
+                                    subtitle="Once a day; a new version of Reefora Hub installs only when you press Update",
+                                    active=update_offer.enabled())
+        news.add(own_updates)
+        now_row = Adw.ActionRow(title=f"Reefora Hub {__version__}", subtitle="Look for a new version")
+        now_btn = text_button("Check Now", lambda: check_now())
+        now_row.add_suffix(now_btn)
+        news.add(now_row)
         page.add(news)
+
+        def on_own_updates(*_):
+            data = ai.load_settings()
+            data[update_offer.SETTING] = own_updates.get_active()
+            ai.save_settings(data)
+        own_updates.connect("notify::active", on_own_updates)
+
+        def check_now():
+            hub = self.home.self_hub
+            now_btn.set_sensitive(False)
+            now_row.set_subtitle("Checking…")
+
+            def work():
+                core.check_all(hub.apps)
+                _idle(checked)
+
+            def checked():
+                hub.sync()
+                now_btn.set_sensitive(True)
+                own = hub.apps[0]
+                if own.update_available:
+                    now_row.set_subtitle(f"Version {own.release.version} is available")
+                    hub.offer_own_update(asked=True)
+                elif own.release is None or own.error or own.release.stale:
+                    now_row.set_subtitle("The check failed. Try again later")
+                else:
+                    now_row.set_subtitle("Reefora Hub is up to date")
+            _thread(work)
         privacy = Adw.PreferencesGroup(title="Privacy")
         counted = Adw.SwitchRow(title=device_count.SETTING, subtitle=device_count.SETTING_HINT,
                                 active=device_count.enabled(COUNT_FILE))
@@ -3496,6 +3585,7 @@ class Window(Adw.ApplicationWindow):
 
     def after_recheck(self):
         self.home.sync()
+        self.home.self_hub.offer_own_update()
         self.library_page.sync()
         self.sync_update_everything()
 
