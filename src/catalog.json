@@ -113,6 +113,15 @@
       ]
     },
     {
+      "id": "astra-player",
+      "name": "Reefora Player",
+      "summary": "Video and music player with every codec built in",
+      "repo": "Hafij-DEU/Astra-Player",
+      "asset_pattern": "(?i)^Reefora-Player-.*-Setup\\.exe$",
+      "match": "^Reefora Player(\\s|$)",
+      "uninstall_key": "{5E0C7E0B-6A0B-4B77-9C0F-3B7E5A1D9F42}_is1"
+    },
+    {
       "id": "shiftfix",
       "name": "ShiftFix",
       "summary": "Releases a stuck Shift key automatically; starts with Windows",

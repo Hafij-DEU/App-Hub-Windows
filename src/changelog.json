@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.2.3",
+    "date": "2026-12-29",
+    "changes": [
+      {
+        "type": "New",
+        "text": "Reefora Player, the video and music player, is in My Apps: install and update it from here."
+      }
+    ]
+  },
+  {
     "version": "1.2.2",
     "date": "2026-12-27",
     "changes": [
